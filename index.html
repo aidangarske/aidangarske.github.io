@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -12,7 +12,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -23,34 +23,44 @@
     <nav class="nav">
       <a href="#work">work</a>
       <a href="#expertise" class="hide-sm">expertise</a>
-      <a href="resume.html">résumé</a>
+      <a href="#about" class="hide-sm">about</a>
+      <a href="resume.html">resume</a>
       <a href="https://github.com/aidangarske">github</a>
     </nav>
   </div>
 </header>
 
 <main>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><symbol id="arr" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
 <section class="hero">
-  <div class="wrap">
-    <div class="hero-grid">
-      <div class="hero-main">
-        <p class="hero-eyebrow">Software Engineer, wolfSSL</p>
-        <h1 class="hero-name">Aidan Garske<span class="pt">.</span></h1>
-        <p class="hero-tag">I work on the hard parts of security software: cryptography, trusted hardware, and firmware. <strong>COSE, SPDM, TPM 2.0, post-quantum crypto, FIPS on Linux, and secure boot</strong>, plus the tooling that keeps a large codebase honest. I like problems where a mistake is expensive and the impact is real.</p>
-        <p class="metastrip">Sacramento, CA · CS at Sacramento State, 2027</p>
-        <div class="cta-row">
-          <a class="btn primary" href="#work">selected work</a>
-          <a class="btn" href="resume.html">résumé</a>
-          <a class="btn" href="https://github.com/aidangarske">github</a>
-          <a class="btn" href="mailto:aidan@wolfssl.com">email</a>
+  <div class="wrap hero-inner">
+    <p class="hero-loc">Sacramento, California<br/>Software Engineer at wolfSSL</p>
+    <div class="hero-mid">
+      <h1 class="hero-xl"><span class="l1">Aidan</span><span class="l2">Garske<span class="pt">.</span></span></h1>
+    </div>
+    <div class="hero-foot">
+      <div class="hero-tagwrap">
+        <p class="hero-tagline">I build security software from the silicon up. Cryptography, trusted hardware, and firmware, <span class="accent">almost all of it open source.</span></p>
+        <div class="hero-cta">
+          <a class="btn primary" href="resume.pdf" download>Download Resume</a>
+          <a class="btn" href="https://github.com/aidangarske">GitHub</a>
+          <a class="btn" href="mailto:aidan@wolfssl.com">Email</a>
         </div>
       </div>
-      <figure class="hero-photo"><img class="avatar" src="assets/aidan.jpg" alt="Aidan Garske" width="210" height="210" /></figure>
     </div>
   </div>
 </section>
 
-<section id="expertise" class="sec wrap">
+<nav class="contents" aria-label="Contents">
+  <a href="#expertise"><span>01</span> What I do</a>
+  <a href="#work"><span>02</span> Selected work</a>
+  <a href="#experience"><span>03</span> Experience</a>
+  <a href="#about"><span>04</span> About</a>
+  <a href="resume.html"><span>05</span> Resume</a>
+</nav>
+
+<section id="expertise" class="band paper">
+  <div class="inner">
   <div class="sec-head"><span class="idx">01</span><h2>What I do.</h2></div>
   <div class="rows">
     <div class="row">
@@ -94,88 +104,152 @@
       <div class="rl">leadership</div>
     </div>
   </div>
-</section>
-
-<section id="work" class="sec wrap">
-  <div class="sec-head"><span class="idx">02</span><h2>Selected work.</h2></div>
-  <p class="sec-lead">A sample. Each page explains what it is, what I built, and how it is tested, with the real repository and pull requests to check.</p>
-
-  <div class="grid" style="margin-top:28px">
-    <a class="card" href="projects/wolfcose.html" data-n="01">
-      <span class="kicker">COSE / CBOR · PQC</span>
-      <h3>wolfCOSE</h3>
-      <p>A zero-allocation COSE and CBOR library for signed and encrypted messages on embedded devices. I added multi-party COSE, full algorithm coverage, RFC 9783 PSA/EAT attestation, post-quantum signing, and split the core into clean modules.</p>
-      <ul class="pills"><li class="pill">multi-party COSE</li><li class="pill">RFC 9783</li><li class="pill">ML-DSA</li><li class="pill">zero-alloc</li></ul>
-      <span class="more">read more</span>
-    </a>
-
-    <a class="card" href="projects/wolfspdm.html" data-n="02">
-      <span class="kicker">Attestation · PQC</span>
-      <h3>wolfSPDM</h3>
-      <p>A portable SPDM 1.2/1.3/1.4 requester for hardware attestation and secure sessions. I built the standalone requester, measurements and challenge flows, certificate-chain validation, and post-quantum signatures and key exchange.</p>
-      <ul class="pills"><li class="pill">SPDM 1.2 to 1.4</li><li class="pill">ML-DSA / ML-KEM</li><li class="pill">no malloc</li></ul>
-      <span class="more">read more</span>
-    </a>
-
-    <a class="card" href="projects/wolftpm.html" data-n="03">
-      <span class="kicker">TPM 2.0 · PQC</span>
-      <h3>wolfTPM</h3>
-      <p>A portable TPM 2.0 library, and my largest body of work. Post-quantum TPM 2.0 (v1.85) and firmware-TPM PQC, SPDM support for Nuvoton and NSING parts, the official Rust crate, and protocol hardening.</p>
-      <ul class="pills"><li class="pill">fwTPM</li><li class="pill">PQC TPM</li><li class="pill">Rust crate</li><li class="pill">SPDM TPMs</li></ul>
-      <span class="more">read more</span>
-    </a>
-
-    <a class="card" href="projects/wolfprovider.html" data-n="04">
-      <span class="kicker">FIPS on Linux · OpenSSL</span>
-      <h3>Full Linux FIPS</h3>
-      <p>wolfProvider lets a Linux system run OpenSSL 3.x applications on wolfCrypt-FIPS underneath, unchanged. I added the post-quantum algorithms (ML-KEM, ML-DSA, SLH-DSA, LMS), FIPS-Ready CI, and fixes for real deployments like hostapd and musl.</p>
-      <ul class="pills"><li class="pill">OpenSSL 3.x</li><li class="pill">FIPS 140-3</li><li class="pill">SLH-DSA / LMS</li></ul>
-      <span class="more">read more</span>
-    </a>
-
-    <a class="card" href="projects/wolftrust.html" data-n="05">
-      <span class="kicker">TrustZone · embedded security</span>
-      <h3>wolfTrust</h3>
-      <p>A TrustZone Secure Partition Manager for Cortex-M33. After an initial experiment by a colleague, I built it out: the runtime, the ports, the DMA and register isolation, and the TPM 2.0 and PKCS#11 service interfaces. Around 90% of the commits are mine.</p>
-      <ul class="pills"><li class="pill">Armv8-M TrustZone</li><li class="pill">PSA / FF-M</li><li class="pill">STM32H563</li></ul>
-      <span class="more">read more</span>
-    </a>
-
-    <a class="card" href="projects/himmelcloak.html" data-n="06">
-      <span class="kicker">Rust · team lead</span>
-      <h3>himmelcloak</h3>
-      <p>Native, browserless Keycloak login for Linux, in Rust. My senior capstone, where I led a six-person team. I own the wolfSSL integration and the containerized test suite that runs a live Keycloak across seven distributions.</p>
-      <ul class="pills"><li class="pill">Rust</li><li class="pill">OIDC</li><li class="pill">team of 6</li></ul>
-      <span class="more">read more</span>
-    </a>
-
-    <a class="card wide" href="projects/ecosystem.html" data-n="07">
-      <span class="kicker">The rest</span>
-      <h3>Across the wolfSSL ecosystem, and my own projects</h3>
-      <p>wolfSSL core work like the Altera Agilex 5 FPGA crypto-offload port and zero-allocation X.509, more secure-boot ports, the AI-assisted security tooling, plus my own repositories: wolfNanoTLS, wolfModel, and sapphire.</p>
-      <ul class="pills"><li class="pill">Agilex 5 FPGA offload</li><li class="pill">wolfIP</li><li class="pill">security tooling</li><li class="pill">wolfNanoTLS</li><li class="pill">wolfModel</li></ul>
-      <span class="more">take the tour</span>
-    </a>
   </div>
 </section>
 
-<section id="about" class="sec wrap read">
-  <div class="sec-head"><span class="idx">03</span><h2>About.</h2></div>
-  <p>I am a software engineer at wolfSSL and a computer science senior at Sacramento State, graduating in 2027. I started in 2024 and have worked across most of the stack since: the crypto libraries, the TPM and TLS code, the OpenSSL provider, the embedded ports, and the review tooling.</p>
-  <p>I go for the complex, hard problems. The ones where the work is genuinely difficult and the result matters in the real world: a key that has to survive a quantum computer, a boundary a hostile guest must not cross, a FIPS build a product actually ships. I am precise about what is mine versus what a team built. Where a project is wolfSSL's, I link the repository and the pull requests so you can see the work yourself.</p>
+<section id="work" class="band dark">
+  <div class="inner" style="padding-bottom:26px">
+    <div class="workhead">
+      <div>
+        <p class="wh-eyebrow">Selected work</p>
+        <h2>Things I ship<span class="pt">.</span></h2>
+      </div>
+      <a class="wh-all" href="projects/ecosystem.html">explore all <svg class="whicon" width="14" height="14" aria-hidden="true"><use href="#arr"/></svg></a>
+    </div>
+  </div>
+
+  <div class="pinwrap" id="pinwrap">
+  <div class="pinstick">
+  <div class="pintrack" id="pintrack">
+    <a class="pcard" href="projects/wolfcose.html">
+      <div class="pvisual"><span class="pnum">01</span><svg class="parrow"><use href="#arr"/></svg>
+        <div class="pv-inner"><div class="pv-kind">COSE</div><div class="pv-tags">CBOR · PQC · zero-alloc</div></div></div>
+      <div class="pmeta"><div class="pcat">COSE / CBOR</div><div class="ptitle">wolfCOSE</div><p class="pdesc">Multi-party COSE, RFC 9783 PSA/EAT attestation, and post-quantum signing.</p></div>
+    </a>
+
+    <a class="pcard" href="projects/wolfspdm.html">
+      <div class="pvisual"><span class="pnum">02</span><svg class="parrow"><use href="#arr"/></svg>
+        <div class="pv-inner"><div class="pv-kind">SPDM</div><div class="pv-tags">1.2 to 1.4 · attest · PQC</div></div></div>
+      <div class="pmeta"><div class="pcat">Device attestation</div><div class="ptitle">wolfSPDM</div><p class="pdesc">A portable SPDM requester I built, with ML-DSA and ML-KEM over the wire.</p></div>
+    </a>
+
+    <a class="pcard" href="projects/wolftpm.html">
+      <div class="pvisual"><span class="pnum">03</span><svg class="parrow"><use href="#arr"/></svg>
+        <div class="pv-inner"><div class="pv-kind">TPM 2.0</div><div class="pv-tags">PQC · fwTPM · Rust</div></div></div>
+      <div class="pmeta"><div class="pcat">Trusted hardware</div><div class="ptitle">wolfTPM</div><p class="pdesc">Post-quantum TPM 2.0, SPDM TPMs, and the official Rust crate. My largest area.</p></div>
+    </a>
+
+    <a class="pcard" href="projects/wolfprovider.html">
+      <div class="pvisual"><span class="pnum">04</span><svg class="parrow"><use href="#arr"/></svg>
+        <div class="pv-inner"><div class="pv-kind">FIPS 140-3</div><div class="pv-tags">OpenSSL 3.x · PQC</div></div></div>
+      <div class="pmeta"><div class="pcat">FIPS on Linux</div><div class="ptitle">Full Linux FIPS</div><p class="pdesc">wolfProvider: run OpenSSL apps on validated wolfCrypt, with the PQC algorithms.</p></div>
+    </a>
+
+    <a class="pcard" href="projects/wolftrust.html">
+      <div class="pvisual"><span class="pnum">05</span><svg class="parrow"><use href="#arr"/></svg>
+        <div class="pv-inner"><div class="pv-kind">TrustZone</div><div class="pv-tags">Armv8-M · PSA / FF-M</div></div></div>
+      <div class="pmeta"><div class="pcat">Secure runtime</div><div class="ptitle">wolfTrust</div><p class="pdesc">A Cortex-M33 Secure Partition Manager. About 90% of it is mine.</p></div>
+    </a>
+
+    <a class="pcard" href="projects/ecosystem.html">
+      <div class="pvisual"><span class="pnum">06</span><svg class="parrow"><use href="#arr"/></svg>
+        <div class="pv-inner"><div class="pv-kind">Secure boot</div><div class="pv-tags">STM32 · NXP · PQC</div></div></div>
+      <div class="pmeta"><div class="pcat">Secure boot</div><div class="ptitle">wolfBoot ports</div><p class="pdesc">Firmware authentication brought up on STM32N6, NXP RW612, i.MX RT700, and more.</p></div>
+    </a>
+
+    <a class="pcard" href="projects/ecosystem.html">
+      <div class="pvisual"><span class="pnum">07</span><svg class="parrow"><use href="#arr"/></svg>
+        <div class="pv-inner"><div class="pv-kind">TLS 1.3</div><div class="pv-tags">FPGA offload · X.509</div></div></div>
+      <div class="pmeta"><div class="pcat">The core library</div><div class="ptitle">wolfSSL core</div><p class="pdesc">Altera Agilex 5 FPGA crypto offload and zero-allocation X.509 verification.</p></div>
+    </a>
+
+    <a class="pcard" href="projects/ecosystem.html">
+      <div class="pvisual"><span class="pnum">08</span><svg class="parrow"><use href="#arr"/></svg>
+        <div class="pv-inner"><div class="pv-kind">Static analysis</div><div class="pv-tags">CWE · const-time · CI</div></div></div>
+      <div class="pmeta"><div class="pcat">Security tooling</div><div class="ptitle">Automated review</div><p class="pdesc">AI-assisted analysis across the wolfSSL C codebases: CWE, constant-time, MISRA.</p></div>
+    </a>
+
+    <a class="pcard" href="projects/himmelcloak.html">
+      <div class="pvisual"><span class="pnum">09</span><svg class="parrow"><use href="#arr"/></svg>
+        <div class="pv-inner"><div class="pv-kind">Keycloak</div><div class="pv-tags">Rust · OIDC · team of 6</div></div></div>
+      <div class="pmeta"><div class="pcat">Rust / leadership</div><div class="ptitle">himmelcloak</div><p class="pdesc">Native browserless Keycloak login for Linux. I led a six-person team.</p></div>
+    </a>
+
+    <a class="pcard" href="https://github.com/aidangarske/wolfNanoTLS">
+      <div class="pvisual"><span class="pnum">10</span><svg class="parrow"><use href="#arr"/></svg>
+        <div class="pv-inner"><div class="pv-kind">Nano TLS</div><div class="pv-tags">TLS 1.3 · zero-alloc · PQC</div></div></div>
+      <div class="pmeta"><div class="pcat">My own project</div><div class="ptitle">wolfNanoTLS</div><p class="pdesc">A TLS 1.3-only embedded library with a zero-allocation mode over wolfSSL.</p></div>
+    </a>
+
+    <a class="pcard" href="https://github.com/aidangarske/wolfModel">
+      <div class="pvisual"><span class="pnum">11</span><svg class="parrow"><use href="#arr"/></svg>
+        <div class="pv-inner"><div class="pv-kind">Edge AI</div><div class="pv-tags">ECDSA-P256 · SHA-256</div></div></div>
+      <div class="pmeta"><div class="pcat">My own project</div><div class="ptitle">wolfModel</div><p class="pdesc">Signature verification and secure boot for edge-AI model binaries.</p></div>
+    </a>
+
+    <a class="pcard" href="projects/ecosystem.html">
+      <div class="pvisual"><span class="pnum">12</span><svg class="parrow"><use href="#arr"/></svg>
+        <div class="pv-inner"><div class="pv-kind">The tour</div><div class="pv-tags">PKCS#11 · wolfIP · more</div></div></div>
+      <div class="pmeta"><div class="pcat">Everything else</div><div class="ptitle">Across the ecosystem</div><p class="pdesc">wolfPKCS11, wolfPSA, wolfEngine, wolfIP, the C# wrapper, and more.</p></div>
+    </a>
+
+    <a class="pcard explore" href="projects/ecosystem.html">
+      <div class="pvisual pv-explore"><span class="pnum">13</span><svg class="parrow"><use href="#arr"/></svg>
+        <div class="pv-explore-body"><div class="pv-kind">Explore all <span class="cy">projects<span class="pt">.</span></span></div><div class="pv-tags">complete archive and case studies</div></div></div>
+    </a>
+  </div>
+  </div>
+  </div>
+</section>
+
+<section id="experience" class="band paper">
+  <div class="inner">
+    <div class="exphead">
+      <div><p class="wh-eyebrow">Work experience</p><h2>Track record <span class="amp">&amp;</span> roles<span class="pt">.</span></h2></div>
+      <p class="exp-sub">A history of shipping cryptography, trusted hardware, and firmware that runs in production.</p>
+    </div>
+    <div class="exp-list">
+      <div class="exp-row">
+        <div class="exp-when"><span class="dot-live"></span>May 2024 to present<div class="exp-loc">Sacramento, CA</div></div>
+        <div class="exp-role"><div class="exp-title">Software Engineer</div><a class="exp-org" href="https://github.com/wolfSSL">@wolfSSL</a><p>Security software across the wolfSSL stack: cryptography, trusted hardware, firmware, and the tooling that keeps a large C codebase honest.</p></div>
+        <ul class="exp-points">
+          <li>Authored wolfCOSE and wolfSPDM, and built wolfTrust, the Cortex-M33 Secure Partition Manager, to roughly 90% of its commits.</li>
+          <li>Brought post-quantum crypto (ML-KEM and ML-DSA) to TPM 2.0, firmware TPMs, and the official wolfTPM Rust crate.</li>
+          <li>Shipped Full Linux FIPS through wolfProvider, with wolfBoot and TrustZone ports across STM32 and NXP silicon.</li>
+        </ul>
+      </div>
+      <div class="exp-row">
+        <div class="exp-when">2025 to present<div class="exp-loc">Sacramento State</div></div>
+        <div class="exp-role"><div class="exp-title">Team lead, himmelcloak</div><a class="exp-org" href="https://github.com/aidangarske/himmelcloak">@himmelcloak</a><p>Two-semester senior capstone: native, browserless Keycloak login for Linux in Rust, sponsored by NVIDIA and openSUSE.</p></div>
+        <ul class="exp-points">
+          <li>Led a six-person team and owned the architecture and the security-sensitive core.</li>
+          <li>Built the test suite that stands up a real Keycloak and runs the login flow across Linux distributions.</li>
+          <li>Worked alongside the himmelblau team, shaping himmelcloak as a sister project.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="about" class="band dark">
+  <div class="inner read">
+  <div class="sec-head"><span class="idx">04</span><h2>About.</h2></div>
+  <p>I am a software engineer at wolfSSL and a computer science senior at Sacramento State, graduating in 2027. I started in 2024 and have worked across most of the stack since: the crypto libraries, the TPM and TLS code, the OpenSSL provider, the embedded ports, and the review tooling. I'm a strong believer in open source, and nearly all of my work ships in public repositories for anyone to use.</p>
+  <p>I go for the complex, hard problems. The ones where the work is genuinely difficult and the result matters in the real world: a key that has to survive a quantum computer, a boundary a hostile guest must not cross, a FIPS build a product actually ships. Nearly all of it is public, with the pull requests linked so you can read the work.</p>
 
   <h3>Skills</h3>
   <dl class="skillgrid">
-    <dt>Languages</dt><dd>C (C89, embedded), Rust, C#, Go, Assembly (x86, ARM), Java, Python, TypeScript</dd>
-    <dt>Cryptography</dt><dd>TLS 1.3, COSE/CBOR, SPDM, post-quantum (ML-KEM, ML-DSA, SLH-DSA, LMS), AEAD, FIPS 140-3</dd>
-    <dt>Embedded</dt><dd>Cortex-M33 and Armv8-M TrustZone, TPM 2.0, PKCS#11, secure boot, PSA/FF-M, FPGA crypto offload, no-malloc designs</dd>
-    <dt>Engineering</dt><dd>large-repo maintenance, security review and static analysis, cross-compilation and board bring-up, CI, team leadership</dd>
+    <dt>Languages</dt><dd>C (C89 / embedded), Rust, C#, Assembly (x86, ARM), Go, Java, Python, TypeScript</dd>
+    <dt>Cryptography</dt><dd>TLS 1.3, COSE / CBOR, SPDM, post-quantum (ML-KEM, ML-DSA, SLH-DSA, LMS, hybrid KEX), AEAD, FIPS 140-3, constant-time &amp; zeroization discipline</dd>
+    <dt>Embedded</dt><dd>Cortex-M33 / Armv8-M TrustZone, STM32 &amp; NXP, new-board bring-up, TPM 2.0, secure boot, PKCS#11, PSA / FF-M, FPGA crypto offload, no-malloc designs</dd>
+    <dt>Practice</dt><dd>security review, static analysis, CI, cross-compilation &amp; porting, language bindings, large-repo and team leadership, MISRA / DO-178 awareness</dd>
   </dl>
 
   <h3>Education</h3>
   <div class="resume" style="margin-top:4px">
     <div class="role"><b>B.S. Computer Science, California State University, Sacramento</b><span class="when">Expected 2027</span></div>
-    <p style="color:var(--muted); margin-top:4px">Operating systems, networks, computer organization, assembly. Two-semester senior capstone (himmelcloak), which I led.</p>
+    <p class="edu-note" style="margin-top:4px">My coursework leans toward the systems side of the field, with operating systems, networks, computer organization, and assembly. For the two-semester senior capstone, I led the team that built himmelcloak.</p>
+  </div>
   </div>
 </section>
 </main>
@@ -186,10 +260,38 @@
     <span>
       <a href="https://github.com/aidangarske">github</a> ·
       <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> ·
-      <a href="resume.html">résumé</a>
+      <a href="resume.html">Resume</a>
     </span>
   </div>
 </footer>
 
+<script>
+(function () {
+  var wrap = document.getElementById("pinwrap");
+  var track = document.getElementById("pintrack");
+  if (!wrap || !track) return;
+  var on = false;
+  function extra() { return Math.max(0, track.scrollWidth - window.innerWidth); }
+  function move() {
+    if (!on) return;
+    var total = wrap.offsetHeight - window.innerHeight;
+    var p = total > 0 ? Math.min(1, Math.max(0, -wrap.getBoundingClientRect().top / total)) : 0;
+    track.style.transform = "translate3d(" + (-p * extra()) + "px,0,0)";
+  }
+  function setup() {
+    var want = window.innerWidth > 900 && window.matchMedia("(pointer: fine)").matches;
+    if (want !== on) {
+      on = want;
+      wrap.classList.toggle("is-pinned", on);
+      if (!on) { wrap.style.height = ""; track.style.transform = ""; }
+    }
+    if (on) { wrap.style.height = (window.innerHeight + extra()) + "px"; move(); }
+  }
+  window.addEventListener("scroll", move, { passive: true });
+  window.addEventListener("resize", setup);
+  window.addEventListener("load", setup);
+  setup();
+})();
+</script>
 </body>
 </html>
