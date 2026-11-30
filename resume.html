@@ -55,10 +55,10 @@
   <ul>
     <li><b>wolfTPM (TPM 2.0), my largest contribution area:</b> post-quantum TPM 2.0 (v1.85 ML-DSA and ML-KEM) and firmware-TPM PQC, SPDM support for Nuvoton and NSING TPMs, and the official Rust crate. Brought wolfTPM up on a Raspberry Pi 4 with an Infineon TPM over SPI under U-Boot.</li>
     <li><b>wolfCOSE and wolfSPDM:</b> added multi-party COSE, full algorithm coverage, RFC 9783 PSA/EAT attestation, and post-quantum signing to wolfCOSE; built wolfSPDM's standalone SPDM 1.2/1.3/1.4 requester for device attestation, with ML-DSA signatures and ML-KEM key exchange (FIPS 203). Both zero-allocation.</li>
-    <li><b>Full Linux FIPS (wolfProvider):</b> brought ML-KEM, ML-DSA, SLH-DSA, and LMS into the OpenSSL 3.x provider backed by wolfCrypt-FIPS, with FIPS-Ready CI and fixes for real consumers like hostapd, wpa_supplicant, and musl.</li>
+    <li><b>wolfProvider (FIPS and post-quantum):</b> brought ML-KEM, ML-DSA, SLH-DSA, and LMS into the OpenSSL 3.x provider backed by wolfCrypt-FIPS, with FIPS-Ready CI and fixes for real consumers like hostapd, wpa_supplicant, and musl.</li>
     <li><b>wolfTrust (TrustZone SPM), primary author (~90% of commits):</b> the Cortex-M33 Secure Partition Manager runtime, DMA and register isolation across the Secure boundary, a shared port registry, and SPM-mediated TPM 2.0 and PKCS#11 service interfaces.</li>
     <li><b>wolfSSL core and secure boot:</b> the Altera Agilex 5 FPGA crypto-offload port, zero-allocation X.509 verification, small-footprint TLS 1.3 profiles, and wolfBoot ports across STM32N6, NXP RW612, i.MX RT700, and LPC55S69 TrustZone.</li>
-    <li><b>Bindings and tooling:</b> wrote the initial C# wrapper for wolfSSL and contributed to the Go wrapper; helped build the AI-assisted static-analysis and automated security-review tooling used across the C codebases.</li>
+    <li><b>Bindings and tooling:</b> built out the wolfCrypt C# wrapper (ECC, RSA, Ed25519/Curve25519, AES-GCM, hashing, and its CI), shipped the official wolfTPM Rust crate, and fixed the go-wolfssl TLS and X.509 layers; helped build the AI-assisted static-analysis and automated security-review tooling used across the C codebases.</li>
   </ul>
 
   <h2>Selected projects</h2>

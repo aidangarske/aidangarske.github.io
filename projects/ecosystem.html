@@ -27,7 +27,7 @@
 <main class="wrap read case-head">
   <p class="breadcrumb"><a href="../index.html">home</a> / across the ecosystem</p>
   <h1 style="margin-top:14px">Across the ecosystem</h1>
-  <p class="lead">The projects on the home page are the deep dives. This is the rest of the surface: the core library, secure boot and ports, the crypto tokens and providers, the review tooling, and my own repositories. Each entry links the repository and my merged pull requests so you can read the work.</p>
+  <p class="lead">The projects on the home page are the deep dives. This is the rest of the surface: the core library, language bindings, secure boot and ports, the crypto tokens and providers, the review tooling, and my own repositories. Each entry links the repository and my merged pull requests so you can read the work.</p>
 
   <section class="section">
     <span class="num">01 / wolfSSL core</span>
@@ -39,12 +39,23 @@
       <li><span>A TLS 1.3-only footprint profile (--enable-tinytls13) and a minimal-extension X.509 profile with verify-only mode.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssl/pull/10751">#10751</a> <a href="https://github.com/wolfSSL/wolfssl/pull/10823">#10823</a></span></li>
       <li><span>RFC 5280 extension enforcement under strict ASN, and DTLS 1.3 legacy_session_id echo validation.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssl/pull/10922">#10922</a></span></li>
     </ul>
-    <p>Earlier on, I wrote the initial C# wrapper for wolfSSL, the binding that lets .NET applications use its TLS and crypto, and I have contributed to the Go wrapper. Bindings are their own problem: a safe, idiomatic surface in a managed language over a C library, without leaking its lifetimes.</p>
-    <ul class="pills"><li class="pill">FPGA crypto offload</li><li class="pill">zero-alloc X.509</li><li class="pill">small footprint</li><li class="pill"><a href="https://github.com/wolfSSL/wolfssl/tree/master/wrapper/CSharp">C# wrapper</a></li></ul>
+    <ul class="pills"><li class="pill">FPGA crypto offload</li><li class="pill">zero-alloc X.509</li><li class="pill">small footprint</li></ul>
+  </section>
+
+  <section class="section" id="bindings">
+    <span class="num">02 / Language bindings</span>
+    <h2>wolfSSL and wolfTPM from C#, Rust, and Go</h2>
+    <p>Bindings are their own problem: a safe, idiomatic surface in a managed language over a C library, without leaking its lifetimes or losing its errors.</p>
+    <ul class="clean">
+      <li><span>Built out the wolfCrypt C# wrapper: RNG, ECC with ECIES and ECDHE, RSA, Ed25519 and Curve25519, AES-GCM, and hashing, plus a CI job that builds the solution and runs the tests and a TLS client and server.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssl/pull/3166">#3166</a></span></li>
+      <li><span>The official wolfTPM Rust crate, published to crates.io with docs.rs support, then hardened.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfTPM/pull/602">#602</a> <a href="https://github.com/wolfSSL/wolfTPM/pull/611">#611</a> <a href="https://github.com/wolfSSL/wolfTPM/pull/630">#630</a></span></li>
+      <li><span>go-wolfssl fixes across the TLS connection lifecycle, Config handling for certificates, ALPN, SNI, and versions, X.509 parsing and verification, and the examples.</span><span class="ref"><a href="https://github.com/wolfSSL/go-wolfssl/pull/67">#67</a> <a href="https://github.com/wolfSSL/go-wolfssl/pull/68">#68</a> <a href="https://github.com/wolfSSL/go-wolfssl/pull/69">#69</a> <a href="https://github.com/wolfSSL/go-wolfssl/pull/71">#71</a></span></li>
+    </ul>
+    <ul class="pills"><li class="pill">C# / .NET</li><li class="pill">Rust crate</li><li class="pill">Go (cgo)</li></ul>
   </section>
 
   <section class="section">
-    <span class="num">02 / Secure boot and ports</span>
+    <span class="num">03 / Secure boot and ports</span>
     <h2>Getting the stack onto new silicon</h2>
     <p><a href="https://github.com/wolfSSL/wolfBoot">wolfBoot</a> is the secure bootloader that authenticates and launches firmware, with post-quantum signature support. A recurring part of my work is bringing it and the networking stack up on new boards, which is where the abstractions meet the datasheet.</p>
     <ul class="clean">
@@ -56,7 +67,7 @@
   </section>
 
   <section class="section">
-    <span class="num">03 / Tokens, PSA, and providers</span>
+    <span class="num">04 / Tokens, PSA, and providers</span>
     <h2>Where applications reach the crypto</h2>
     <ul class="clean">
       <li><span><a href="https://github.com/wolfSSL/wolfPKCS11">wolfPKCS11</a>, a PKCS#11 token backed by wolfCrypt. My work here has been hardening: tightening key generation, unwrap and encapsulation checks, zeroizing transient key material, and fixing sign, verify, and length handling.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfPKCS11/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">PRs</a></span></li>
@@ -66,14 +77,14 @@
   </section>
 
   <section class="section">
-    <span class="num">04 / Security tooling</span>
+    <span class="num">05 / Security tooling</span>
     <h2>Making the machine find the subtle bug</h2>
     <p>I helped build wolfSSL's AI-assisted static analysis and automated code review: multi-phase security scans with CWE mapping, constant-time and zeroization checks, MISRA and RFC-compliance passes, false-positive gating, and CI and pull-request integration. It runs across the C codebases above. It has also shaped how I read code. Assume the subtle bug is there, and make the tooling help you find it.</p>
     <ul class="pills"><li class="pill">static analysis</li><li class="pill">CWE mapping</li><li class="pill">constant-time</li><li class="pill">CI integration</li></ul>
   </section>
 
   <section class="section">
-    <span class="num">05 / My own projects</span>
+    <span class="num">06 / My own projects</span>
     <h2>Things I started</h2>
     <ul class="clean">
       <li><span><a href="https://github.com/aidangarske/wolfNanoTLS">wolfNanoTLS</a>, a condensed TLS 1.3-only embedded library with a selectable zero-allocation mode, built as a thin shell over wolfSSL. Post-quantum ML-KEM key exchange, proven to make no heap calls across a full handshake.</span></li>

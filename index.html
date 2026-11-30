@@ -42,9 +42,9 @@
       <div class="hero-tagwrap">
         <p class="hero-tagline">I build security software from the silicon up. Cryptography, trusted hardware, and firmware, <span class="accent">almost all of it open source.</span></p>
         <div class="hero-cta">
-          <a class="btn primary" href="resume.pdf" download>Download Resume</a>
-          <a class="btn" href="https://github.com/aidangarske">GitHub</a>
-          <a class="btn" href="mailto:aidan@wolfssl.com">Email</a>
+          <a class="btn primary" href="resume.pdf" download>Download Resume <svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></a>
+          <a class="btn" href="https://github.com/aidangarske"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg> GitHub</a>
+          <a class="btn" href="mailto:aidan@wolfssl.com"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg> Email</a>
         </div>
       </div>
     </div>
@@ -84,9 +84,14 @@
       <div class="rl">ML-KEM / ML-DSA</div>
     </div>
     <div class="row">
-      <div class="rk">FIPS on Linux</div>
-      <div class="rv">wolfProvider as a drop-in OpenSSL 3.x provider backed by wolfCrypt-FIPS, wired through hostapd and wpa_supplicant, with FIPS-Ready CI.</div>
+      <div class="rk">FIPS &amp; PQC in OpenSSL</div>
+      <div class="rv">wolfProvider runs existing OpenSSL 3.x apps on wolfCrypt-FIPS, and I brought ML-KEM, ML-DSA, SLH-DSA, and LMS into it, plus the FIPS-Ready CI.</div>
       <div class="rl"><a href="https://github.com/wolfSSL/wolfProvider">wolfProvider</a></div>
+    </div>
+    <div class="row">
+      <div class="rk">Language bindings</div>
+      <div class="rv">Built out the wolfCrypt C# wrapper, shipped the official wolfTPM Rust crate, and fixed the go-wolfssl TLS and X.509 layers.</div>
+      <div class="rl"><a href="projects/ecosystem.html#bindings">C# / Rust / Go</a></div>
     </div>
     <div class="row">
       <div class="rk">Secure boot &amp; embedded ports</div>
@@ -107,19 +112,15 @@
   </div>
 </section>
 
-<section id="work" class="band dark">
-  <div class="inner" style="padding-bottom:26px">
+<section id="work" class="band">
+  <div class="pinwrap" id="pinwrap">
+  <div class="pinstick">
+  <div class="inner workinner">
     <div class="workhead">
-      <div>
-        <p class="wh-eyebrow">Selected work</p>
-        <h2>Things I ship<span class="pt">.</span></h2>
-      </div>
+      <h2>Selected work<span class="pt">.</span></h2>
       <a class="wh-all" href="projects/ecosystem.html">explore all <svg class="whicon" width="14" height="14" aria-hidden="true"><use href="#arr"/></svg></a>
     </div>
   </div>
-
-  <div class="pinwrap" id="pinwrap">
-  <div class="pinstick">
   <div class="pintrack" id="pintrack">
     <a class="pcard" href="projects/wolfcose.html">
       <div class="pvisual"><span class="pnum">01</span><svg class="parrow"><use href="#arr"/></svg>
@@ -141,8 +142,8 @@
 
     <a class="pcard" href="projects/wolfprovider.html">
       <div class="pvisual"><span class="pnum">04</span><svg class="parrow"><use href="#arr"/></svg>
-        <div class="pv-inner"><div class="pv-kind">FIPS 140-3</div><div class="pv-tags">OpenSSL 3.x · PQC</div></div></div>
-      <div class="pmeta"><div class="pcat">FIPS on Linux</div><div class="ptitle">Full Linux FIPS</div><p class="pdesc">wolfProvider: run OpenSSL apps on validated wolfCrypt, with the PQC algorithms.</p></div>
+        <div class="pv-inner"><div class="pv-kind">FIPS + PQC</div><div class="pv-tags">OpenSSL 3.x · ML-KEM · SLH-DSA</div></div></div>
+      <div class="pmeta"><div class="pcat">OpenSSL 3 provider</div><div class="ptitle">wolfProvider</div><p class="pdesc">FIPS 140-3 for OpenSSL apps on Linux, plus ML-KEM, ML-DSA, SLH-DSA, and LMS.</p></div>
     </a>
 
     <a class="pcard" href="projects/wolftrust.html">
@@ -187,14 +188,20 @@
       <div class="pmeta"><div class="pcat">My own project</div><div class="ptitle">wolfModel</div><p class="pdesc">Signature verification and secure boot for edge-AI model binaries.</p></div>
     </a>
 
-    <a class="pcard" href="projects/ecosystem.html">
+    <a class="pcard" href="projects/ecosystem.html#bindings">
       <div class="pvisual"><span class="pnum">12</span><svg class="parrow"><use href="#arr"/></svg>
+        <div class="pv-inner"><div class="pv-kind">Bindings</div><div class="pv-tags">C# · Rust · Go</div></div></div>
+      <div class="pmeta"><div class="pcat">Language bindings</div><div class="ptitle">C#, Rust, and Go</div><p class="pdesc">The wolfCrypt C# wrapper, the official wolfTPM Rust crate, and go-wolfssl fixes.</p></div>
+    </a>
+
+    <a class="pcard" href="projects/ecosystem.html">
+      <div class="pvisual"><span class="pnum">13</span><svg class="parrow"><use href="#arr"/></svg>
         <div class="pv-inner"><div class="pv-kind">The tour</div><div class="pv-tags">PKCS#11 · wolfIP · more</div></div></div>
       <div class="pmeta"><div class="pcat">Everything else</div><div class="ptitle">Across the ecosystem</div><p class="pdesc">wolfPKCS11, wolfPSA, wolfEngine, wolfIP, the C# wrapper, and more.</p></div>
     </a>
 
     <a class="pcard explore" href="projects/ecosystem.html">
-      <div class="pvisual pv-explore"><span class="pnum">13</span><svg class="parrow"><use href="#arr"/></svg>
+      <div class="pvisual pv-explore"><span class="pnum">14</span><svg class="parrow"><use href="#arr"/></svg>
         <div class="pv-explore-body"><div class="pv-kind">Explore all <span class="cy">projects<span class="pt">.</span></span></div><div class="pv-tags">complete archive and case studies</div></div></div>
     </a>
   </div>
@@ -215,7 +222,8 @@
         <ul class="exp-points">
           <li>Authored wolfCOSE and wolfSPDM, and built wolfTrust, the Cortex-M33 Secure Partition Manager, to roughly 90% of its commits.</li>
           <li>Brought post-quantum crypto (ML-KEM and ML-DSA) to TPM 2.0, firmware TPMs, and the official wolfTPM Rust crate.</li>
-          <li>Shipped Full Linux FIPS through wolfProvider, with wolfBoot and TrustZone ports across STM32 and NXP silicon.</li>
+          <li>Shipped FIPS 140-3 and post-quantum support in wolfProvider, plus wolfBoot and TrustZone ports across STM32 and NXP silicon.</li>
+          <li>Built language bindings: the wolfCrypt C# wrapper, the official wolfTPM Rust crate, and go-wolfssl fixes.</li>
         </ul>
       </div>
       <div class="exp-row">
@@ -234,8 +242,8 @@
 <section id="about" class="band dark">
   <div class="inner read">
   <div class="sec-head"><span class="idx">04</span><h2>About.</h2></div>
-  <p>I am a software engineer at wolfSSL and a computer science senior at Sacramento State, graduating in 2027. I started in 2024 and have worked across most of the stack since: the crypto libraries, the TPM and TLS code, the OpenSSL provider, the embedded ports, and the review tooling. I'm a strong believer in open source, and nearly all of my work ships in public repositories for anyone to use.</p>
-  <p>I go for the complex, hard problems. The ones where the work is genuinely difficult and the result matters in the real world: a key that has to survive a quantum computer, a boundary a hostile guest must not cross, a FIPS build a product actually ships. Nearly all of it is public, with the pull requests linked so you can read the work.</p>
+  <p>I'm a software engineer at wolfSSL and a computer science senior at Sacramento State, graduating in 2027. Since starting in 2024, I've worked across most of the stack: crypto libraries, TPM and TLS implementations, the OpenSSL provider, embedded ports, and review tooling. I'm a big believer in open source, and nearly all of my work is public with linked pull requests so you can read the code directly.</p>
+  <p>I like working on hard, security-critical problems where the result actually matters in the real world. Put me on a tough problem and I will get it working. Beyond the code itself, I'm big on efficiency: streamlining workflows, building out pipelines, and shipping as fast and cleanly as possible. I hold myself to a high bar and push to be the best at whatever I'm working on.</p>
 
   <h3>Skills</h3>
   <dl class="skillgrid">

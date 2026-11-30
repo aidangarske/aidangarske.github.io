@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Full Linux FIPS (wolfProvider) · Aidan Garske</title>
+<title>wolfProvider: FIPS and post-quantum · Aidan Garske</title>
 <meta name="description" content="wolfProvider lets a Linux system run OpenSSL 3.x applications on wolfCrypt-FIPS underneath, unchanged. Post-quantum algorithms, FIPS-Ready CI, and fixes for hostapd, wpa_supplicant, and musl." />
 <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -25,9 +25,9 @@
 </header>
 
 <main class="wrap read case-head">
-  <p class="breadcrumb"><a href="../index.html">home</a> / full linux fips</p>
-  <h1 style="margin-top:14px">Full Linux FIPS</h1>
-  <p class="lead">Getting a whole Linux system onto FIPS-validated crypto without rewriting its software. wolfProvider is a drop-in OpenSSL 3.x provider backed by wolfCrypt-FIPS, so existing OpenSSL applications keep running while the crypto underneath becomes validated. I added the post-quantum algorithms, the FIPS-Ready CI, and the fixes that make it hold up in real deployments.</p>
+  <p class="breadcrumb"><a href="../index.html">home</a> / wolfprovider</p>
+  <h1 style="margin-top:14px">wolfProvider</h1>
+  <p class="lead">FIPS and post-quantum crypto for OpenSSL applications, without rewriting them. wolfProvider is a drop-in OpenSSL 3.x provider backed by wolfCrypt, including the FIPS 140-3 validated build. I brought ML-KEM, ML-DSA, SLH-DSA, and LMS into it, built the FIPS-Ready CI, and fixed the bugs that only show up in real deployments.</p>
   <div class="case-meta">
     <span>Role: major contributor</span>
     <span>C, OpenSSL 3.x provider API</span>
