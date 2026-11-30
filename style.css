@@ -105,6 +105,11 @@ pre code { background: none; border: none; padding: 0; }
 .hero { position: relative; padding: 96px 0 28px; overflow: hidden; }
 .hero::before { content: ""; position: absolute; top: -10%; left: -8%; width: 520px; height: 520px; background: radial-gradient(circle, var(--accent-glow), transparent 68%); filter: blur(10px); pointer-events: none; z-index: 0; }
 .hero .wrap { position: relative; z-index: 1; }
+.hero-grid { display: grid; grid-template-columns: 1fr auto; gap: 44px; align-items: start; }
+.hero-main { min-width: 0; }
+.hero-photo { margin: 0; justify-self: end; padding-top: 6px; }
+.avatar { display: block; width: 190px; height: 190px; border-radius: 50%; object-fit: cover; border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--border), 0 20px 46px var(--accent-glow); }
+@media (max-width: 760px) { .hero-grid { grid-template-columns: 1fr; gap: 24px; } .hero-photo { justify-self: start; order: -1; } .avatar { width: 108px; height: 108px; } }
 .eyebrow { color: var(--accent); font-size: 0.8rem; margin: 0 0 22px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .eyebrow::before { content: ""; width: 28px; height: 2px; background: var(--accent); display: inline-block; }
 .lead { font-family: var(--sans); font-size: 1.32rem; line-height: 1.55; color: var(--muted); max-width: 730px; letter-spacing: -0.015em; }
