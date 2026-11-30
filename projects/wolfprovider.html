@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Full Linux FIPS (wolfProvider) · Aidan Garske</title>
+<meta name="description" content="wolfProvider lets a Linux system run OpenSSL 3.x applications on wolfCrypt-FIPS underneath, unchanged. Post-quantum algorithms, FIPS-Ready CI, and fixes for hostapd, wpa_supplicant, and musl." />
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="dot"></span> aidan garske</a>
+    <nav class="nav">
+      <a href="../index.html#work">work</a>
+      <a href="../resume.html">résumé</a>
+      <a href="https://github.com/aidangarske">github</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap read case-head">
+  <p class="breadcrumb"><a href="../index.html">home</a> / full linux fips</p>
+  <h1 style="margin-top:14px">Full Linux FIPS</h1>
+  <p class="lead">Getting a whole Linux system onto FIPS-validated crypto without rewriting its software. wolfProvider is a drop-in OpenSSL 3.x provider backed by wolfCrypt-FIPS, so existing OpenSSL applications keep running while the crypto underneath becomes validated. I added the post-quantum algorithms, the FIPS-Ready CI, and the fixes that make it hold up in real deployments.</p>
+  <div class="case-meta">
+    <span>Role: major contributor</span>
+    <span>C, OpenSSL 3.x provider API</span>
+    <a href="https://github.com/wolfSSL/wolfProvider">wolfSSL/wolfProvider</a>
+    <a href="https://github.com/wolfSSL/wolfProvider/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">my pull requests</a>
+  </div>
+
+  <section class="section">
+    <span class="num">01 / What it is</span>
+    <h2>OpenSSL on top, wolfCrypt-FIPS underneath</h2>
+    <p>OpenSSL 3.x splits out its algorithms into providers. wolfProvider is a provider that routes those calls into wolfCrypt, including the FIPS 140-3 validated build. An application that links OpenSSL (a web server, a VPN, a Wi-Fi supplicant) can run its TLS and crypto on validated wolfCrypt without a single code change. For a product that has to ship FIPS, that is the difference between a configuration change and a rewrite.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 / What I built</span>
+    <h2>Post-quantum algorithms and a FIPS pipeline that works</h2>
+    <p>I brought the post-quantum algorithms into the provider so OpenSSL applications can use them through the standard API:</p>
+    <ul class="clean">
+      <li><span>ML-KEM and ML-DSA.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfProvider/pull/399">#399</a></span></li>
+      <li><span>SLH-DSA (stateless hash-based signatures).</span><span class="ref"><a href="https://github.com/wolfSSL/wolfProvider/pull/455">#455</a></span></li>
+      <li><span>LMS (stateful hash-based signatures).</span><span class="ref"><a href="https://github.com/wolfSSL/wolfProvider/pull/459">#459</a></span></li>
+    </ul>
+    <p>The other half is the FIPS plumbing, which is where "it compiles" and "it is actually FIPS" diverge. I added FIPS-Ready CI, FIPS version selection, and run-time resolution of the FIPS bundle so CI tests against the right validated source:</p>
+    <ul class="clean">
+      <li><span>Initial FIPS CI, then FIPS version selection.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfProvider/pull/299">#299</a> <a href="https://github.com/wolfSSL/wolfProvider/pull/294">#294</a></span></li>
+      <li><span>Resolve the wolfSSL FIPS Ready bundle at CI run time.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfProvider/pull/463">#463</a></span></li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <span class="num">03 / The hard part</span>
+    <h2>Real applications break in specific ways</h2>
+    <p>Replacing the default provider is where the subtle bugs live. On musl, wolfProvider could deadlock when it replaced the default provider, because of how the library context was being resolved during init. The fix was to use the core library context in that path (<a href="https://github.com/wolfSSL/wolfProvider/pull/530">#530</a>). On the Wi-Fi side, hostapd and wpa_supplicant exercise crypto that a general test suite misses, so I covered the FIPS-clean EAP methods in the hostap CI and enabled AES key wrap for the supplicant's FIPS build (<a href="https://github.com/wolfSSL/wolfProvider/pull/469">#469</a>). These are the failures you only find by running the provider under the software people actually deploy.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">04 / How it is tested</span>
+    <h2>Against OpenSSL's own tests and real consumers</h2>
+    <p>The provider is checked against OpenSSL's test surface with wolfProvider replacing the default, plus the hostap suite for the Wi-Fi case, across FIPS and non-FIPS builds. The Debian build packaging in <a href="https://github.com/aidangarske/debian-wolfProvider">debian-wolfProvider</a> is what the CI uses to build wolfSSL and wolfProvider the way a distribution would. The result is an OpenSSL application running on validated crypto, with CI that proves the FIPS path, not just the build.</p>
+    <ul class="pills"><li class="pill">OpenSSL 3.x</li><li class="pill">FIPS 140-3</li><li class="pill">ML-KEM / ML-DSA</li><li class="pill">SLH-DSA / LMS</li><li class="pill">hostapd / wpa_supplicant</li><li class="pill">musl</li></ul>
+  </section>
+
+  <p style="margin-top:44px"><a class="btn" href="../index.html#work">back to work</a> <a class="btn primary" href="https://github.com/wolfSSL/wolfProvider">view the repository</a></p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Aidan Garske · Sacramento, CA</span>
+    <span><a href="https://github.com/aidangarske">github</a> · <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> · <a href="../resume.html">résumé</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

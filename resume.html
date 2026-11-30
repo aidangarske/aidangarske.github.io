@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Aidan Garske — Résumé</title>
-<meta name="description" content="Résumé of Aidan Garske — embedded developer at wolfSSL, a software-only security company, and CS senior at Sacramento State. Embedded security, cryptography, TPM 2.0, and post-quantum crypto." />
+<title>Aidan Garske · Résumé</title>
+<meta name="description" content="Résumé of Aidan Garske, software engineer at wolfSSL and CS senior at Sacramento State. Cryptography, trusted hardware, and firmware: COSE, SPDM, TPM 2.0, post-quantum crypto, FIPS on Linux, and secure boot." />
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,7 +15,7 @@
 
 <header class="site-header no-print">
   <div class="wrap">
-    <a class="brand" href="index.html"><span class="mark">AG</span> Aidan Garske</a>
+    <a class="brand" href="index.html"><span class="dot"></span> aidan garske</a>
     <nav class="nav">
       <a href="index.html#work">work</a>
       <a href="index.html#about">about</a>
@@ -26,56 +26,59 @@
 
 <main class="wrap read resume" style="padding-top:44px">
   <h1 style="margin-bottom:4px; font-size:clamp(2.2rem,5vw,3rem)">Aidan Garske</h1>
-  <p class="lead" style="font-size:1.08rem; margin:0">Embedded developer · cryptography &amp; firmware · wolfSSL Inc.</p>
+  <p class="lead" style="font-size:1.08rem; margin:0">Software Engineer at wolfSSL. Cryptography, trusted hardware, and firmware.</p>
   <p class="metastrip" style="margin-top:10px">
-    <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> &nbsp;·&nbsp;
-    <a href="https://github.com/aidangarske">github.com/aidangarske</a> &nbsp;·&nbsp;
-    <a href="https://aidangarske.github.io/">aidangarske.github.io</a> &nbsp;·&nbsp;
+    <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> ·
+    <a href="https://github.com/aidangarske">github.com/aidangarske</a> ·
+    <a href="https://aidangarske.github.io/">aidangarske.github.io</a> ·
     Sacramento, CA
   </p>
-  <p class="print-hint no-print">Tip: press <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>P</kbd> to save this page as a PDF.</p>
+  <p class="print-hint no-print">Tip: press <kbd>Cmd</kbd> or <kbd>Ctrl</kbd> plus <kbd>P</kbd> to save this page as a PDF.</p>
 
   <h2>Summary</h2>
-  <p>Embedded developer at wolfSSL — a software-only security company — working low in the stack on cryptography and firmware. Over two years of professional C across the wolfSSL ecosystem (TLS 1.3, post-quantum crypto, TPM 2.0, secure boot, PKCS#11), with 674 public merged pull requests, plus Rust, C#, and bare-metal systems work. I care most about correctness at security boundaries and about proving a fix holds, not just making a test pass.</p>
+  <p>Software engineer at wolfSSL, working low in the stack on cryptography, trusted hardware, and firmware. I go for the hard problems: post-quantum crypto on embedded targets, TPM 2.0, COSE and SPDM, FIPS on Linux, and TrustZone isolation. I care about correctness at security boundaries and about proving a fix holds, not just making a test pass. Comfortable running a large repository and leading a team.</p>
 
   <h2>Skills</h2>
   <dl class="skillgrid">
-    <dt>Languages</dt><dd>C (C89 / embedded), Rust, C#, Assembly (x86, ARM), Go, Java, Python, TypeScript</dd>
-    <dt>Cryptography</dt><dd>TLS 1.3, post-quantum (ML-KEM, ML-DSA, hybrid), AEAD, FIPS 140-3, constant-time &amp; zeroization</dd>
-    <dt>Embedded</dt><dd>Cortex-M33 / Armv8-M TrustZone, STM32 &amp; NXP, new-board bring-up, TPM 2.0, secure boot, PKCS#11, PSA / FF-M, no-malloc designs</dd>
-    <dt>Platform</dt><dd>cross-compilation &amp; porting, Yocto/OpenEmbedded, language bindings (FFI), Linux, Docker, Git, CI</dd>
-    <dt>Practice</dt><dd>security review, static analysis, MISRA / DO-178 awareness, protocol &amp; RFC compliance</dd>
+    <dt>Languages</dt><dd>C (C89, embedded), Rust, C#, Go, Assembly (x86, ARM), Java, Python, TypeScript</dd>
+    <dt>Cryptography</dt><dd>TLS 1.3, COSE/CBOR, SPDM, post-quantum (ML-KEM, ML-DSA, SLH-DSA, LMS), AEAD, FIPS 140-3, constant-time and zeroization</dd>
+    <dt>Embedded</dt><dd>Cortex-M33 and Armv8-M TrustZone, TPM 2.0, PKCS#11, secure boot, PSA/FF-M, FPGA crypto offload, no-malloc designs, board bring-up</dd>
+    <dt>Platform</dt><dd>cross-compilation and porting, OpenSSL 3.x providers, language bindings (FFI), Linux, Docker, Git, CI</dd>
+    <dt>Practice</dt><dd>security review and static analysis, large-repo maintenance, team leadership, MISRA and DO-178 awareness, RFC compliance</dd>
   </dl>
 
   <h2>Experience</h2>
   <div class="role">
-    <b>Embedded Software Engineer — wolfSSL Inc.</b>
-    <span class="when">May 2024 – Present</span>
+    <b>Software Engineer, wolfSSL Inc.</b>
+    <span class="when">May 2024 to Present</span>
   </div>
   <ul>
-    <li>Contribute across 12+ libraries in the wolfSSL ecosystem (674 public merged PRs): the core TLS/crypto library, TPM 2.0, PKCS#11, secure boot, COSE/CBOR, SPDM, and the OpenSSL provider.</li>
-    <li><b>TPM 2.0 (wolfTPM, 122 PRs):</b> sustained work on the TPM 2.0 command set and wrappers plus new board and hardware bring-up over SPI — including a Raspberry Pi 4 with an Infineon SLB9672 under U-Boot, documented end to end.</li>
-    <li><b>Post-quantum cryptography:</b> brought ML-KEM and ML-DSA (and hybrid modes) into zero-allocation embedded contexts across wolfCOSE, wolfSPDM, wolfNanoTLS, and the core library — signing and key exchange that stays quantum-ready for decades-long deployments.</li>
-    <li><b>wolfTrust (TrustZone Secure Partition Manager):</b> closed cross-domain isolation holes on the STM32H563 — locking down all DMA channels at boot and scrubbing Secure CPU registers before the first jump to a Non-secure guest — each backed by a post-link checker that fails the build on regression.</li>
-    <li><b>wolfSSL core:</b> merged crypto-correctness and memory-safety fixes — enforcing fresh GCM IVs, bounding TLS sniffer handshakes to their records, clamping an AES-CBC chunk on ColdFire, and hardening QNX CAAM memory handling.</li>
-    <li><b>Language bindings &amp; tooling:</b> wrote the initial C# wrapper for wolfSSL and contributed to the Go wrapper; helped build wolfSSL's AI-assisted static-analysis and automated security-review tooling used across the C codebases.</li>
+    <li><b>wolfTPM (TPM 2.0), my largest contribution area:</b> post-quantum TPM 2.0 (v1.85 ML-DSA and ML-KEM) and firmware-TPM PQC, SPDM support for Nuvoton and NSING TPMs, and the official Rust crate. Brought wolfTPM up on a Raspberry Pi 4 with an Infineon TPM over SPI under U-Boot.</li>
+    <li><b>wolfCOSE and wolfSPDM:</b> added multi-party COSE, full algorithm coverage, RFC 9783 PSA/EAT attestation, and post-quantum signing to wolfCOSE; built wolfSPDM's standalone SPDM 1.2/1.3/1.4 requester for device attestation, with ML-DSA signatures and ML-KEM key exchange (FIPS 203). Both zero-allocation.</li>
+    <li><b>Full Linux FIPS (wolfProvider):</b> brought ML-KEM, ML-DSA, SLH-DSA, and LMS into the OpenSSL 3.x provider backed by wolfCrypt-FIPS, with FIPS-Ready CI and fixes for real consumers like hostapd, wpa_supplicant, and musl.</li>
+    <li><b>wolfTrust (TrustZone SPM), primary author (~90% of commits):</b> the Cortex-M33 Secure Partition Manager runtime, DMA and register isolation across the Secure boundary, a shared port registry, and SPM-mediated TPM 2.0 and PKCS#11 service interfaces.</li>
+    <li><b>wolfSSL core and secure boot:</b> the Altera Agilex 5 FPGA crypto-offload port, zero-allocation X.509 verification, small-footprint TLS 1.3 profiles, and wolfBoot ports across STM32N6, NXP RW612, i.MX RT700, and LPC55S69 TrustZone.</li>
+    <li><b>Bindings and tooling:</b> wrote the initial C# wrapper for wolfSSL and contributed to the Go wrapper; helped build the AI-assisted static-analysis and automated security-review tooling used across the C codebases.</li>
   </ul>
 
   <h2>Selected projects</h2>
   <div class="role"><b><a href="https://github.com/aidangarske/wolfNanoTLS">wolfNanoTLS</a></b><span class="when">author</span></div>
-  <ul><li>A TLS 1.3-only client stack with a selectable true zero-allocation mode, built as a thin, interop-identical shell over wolfSSL and proven to make zero heap calls across a full handshake by a runtime allocation probe. Post-quantum ML-KEM-768 and hybrid key exchange.</li></ul>
+  <ul><li>A TLS 1.3-only embedded library with a selectable zero-allocation mode, built as a thin shell over wolfSSL and proven to make no heap calls across a full handshake. Post-quantum ML-KEM key exchange.</li></ul>
 
-  <div class="role"><b><a href="https://github.com/aidangarske/himmelcloak">himmelcloak</a></b><span class="when">senior capstone · Rust</span></div>
-  <ul><li>Native, browserless Keycloak (OIDC) authentication for Linux, with HTTPS and crypto routed through wolfSSL and a containerized test suite that runs a live Keycloak across seven Linux distributions. Four-person team; my focus is the wolfSSL integration and the test harness.</li></ul>
+  <div class="role"><b><a href="https://github.com/aidangarske/wolfModel">wolfModel</a></b><span class="when">author</span></div>
+  <ul><li>Verification and secure boot for edge-AI model binaries. ECDSA-P256 signature plus a SHA-256 hash over a .tflite or .onnx payload, in a fully static context with no allocation.</li></ul>
+
+  <div class="role"><b><a href="https://github.com/aidangarske/himmelcloak">himmelcloak</a></b><span class="when">senior capstone, Rust</span></div>
+  <ul><li>Native, browserless Keycloak (OIDC) authentication for Linux, with HTTPS and crypto through wolfSSL and a containerized test suite that runs a live Keycloak across several Linux distributions. Led a six-person team; own the wolfSSL integration and the test harness.</li></ul>
 
   <h2>Education</h2>
   <div class="role">
-    <b>B.S. Computer Science — California State University, Sacramento</b>
-    <span class="when">Expected May 2027</span>
+    <b>B.S. Computer Science, California State University, Sacramento</b>
+    <span class="when">Expected 2027</span>
   </div>
-  <ul><li>Operating systems, computer networks, computer organization, assembly. Two-semester senior capstone (himmelcloak).</li></ul>
+  <ul><li>Operating systems, computer networks, computer organization, assembly. Two-semester senior capstone (himmelcloak), which I led.</li></ul>
 
-  <p style="margin-top:28px" class="no-print"><a class="btn" href="index.html">← back to portfolio</a></p>
+  <p style="margin-top:28px" class="no-print"><a class="btn" href="index.html">back to portfolio</a></p>
 </main>
 
 <footer class="site-footer no-print">

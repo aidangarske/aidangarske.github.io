@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>wolfTPM · Aidan Garske</title>
+<meta name="description" content="wolfTPM: a portable TPM 2.0 library. Post-quantum TPM 2.0 (v1.85) and firmware-TPM PQC, SPDM support for Nuvoton and NSING parts, the official Rust crate, and protocol hardening." />
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="dot"></span> aidan garske</a>
+    <nav class="nav">
+      <a href="../index.html#work">work</a>
+      <a href="../resume.html">résumé</a>
+      <a href="https://github.com/aidangarske">github</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap read case-head">
+  <p class="breadcrumb"><a href="../index.html">home</a> / wolfTPM</p>
+  <h1 style="margin-top:14px">wolfTPM</h1>
+  <p class="lead">A portable TPM 2.0 library, and my largest body of work anywhere. I brought post-quantum crypto to the TPM 2.0 command set and to firmware TPMs, added SPDM so platforms can attest the TPM itself, shipped the official Rust crate, and hardened the protocol handling.</p>
+  <div class="case-meta">
+    <span>Role: core maintainer</span>
+    <span>C, TPM 2.0, Rust</span>
+    <a href="https://github.com/wolfSSL/wolfTPM">wolfSSL/wolfTPM</a>
+    <a href="https://github.com/wolfSSL/wolfTPM/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">my pull requests</a>
+  </div>
+
+  <section class="section">
+    <span class="num">01 / What it is</span>
+    <h2>A TPM 2.0 stack for real hardware and firmware TPMs</h2>
+    <p>A TPM is the chip that holds a device's keys and measurements, so it can prove its identity and the state of its firmware. wolfTPM talks the full TPM 2.0 command set to physical TPMs over SPI or I2C, and to firmware TPMs (fwTPM) that run inside a secure enclave. It runs on everything from a Raspberry Pi to a bare-metal microcontroller, backed by wolfCrypt.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 / What I built</span>
+    <h2>Post-quantum TPM, SPDM, and the Rust crate</h2>
+    <p>The headline work is post-quantum TPM 2.0. I added v1.85 ML-DSA and ML-KEM support, both to the standard command set and to the firmware TPM (<a href="https://github.com/wolfSSL/wolfTPM/pull/445">#445</a>), then ML-KEM credential activation and ML-DSA quotes in fwTPM (<a href="https://github.com/wolfSSL/wolfTPM/pull/592">#592</a>), and ML-DSA authentication for post-quantum TLS 1.3 (<a href="https://github.com/wolfSSL/wolfTPM/pull/559">#559</a>).</p>
+    <ul class="clean">
+      <li><span>SPDM support for Nuvoton NPCT75x and NSING NS350 TPMs, plus a TPM2_PolicyTransportSPDM path.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfTPM/pull/458">#458</a></span></li>
+      <li><span>The official wolfTPM Rust wrapper crate, published to crates.io and docs.rs.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfTPM/pull/602">#602</a></span></li>
+      <li><span>Hardened fwTPM protocol handling, command processing, and SPDM authentication.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfTPM/pull/588">#588</a> <a href="https://github.com/wolfSSL/wolfTPM/pull/629">#629</a></span></li>
+      <li><span>SealSQ QVault post-quantum TPM support, and application-supplied TPM command transport.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfTPM/pull/570">#570</a> <a href="https://github.com/wolfSSL/wolfTPM/pull/680">#680</a></span></li>
+      <li><span>Added the full wolfTPM manual as in-repo source with build tooling.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfTPM/pull/626">#626</a></span></li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <span class="num">03 / Down to the hardware</span>
+    <h2>A TPM under U-Boot on a Raspberry Pi</h2>
+    <p>Library code only proves out against real silicon. I brought wolfTPM up on a Raspberry Pi 4 driving an Infineon SLB9670/9672 TPM over hardware SPI, from inside the U-Boot bootloader, and wrote the integration up end to end in <a href="https://github.com/aidangarske/rpi4-wolftpm-uboot">rpi4-wolftpm-uboot</a>. That is the full path: a bootloader, a real SPI bus, and a TPM answering commands before an OS exists.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">04 / How it is tested</span>
+    <h2>Against TPMs, a simulator, and in CI</h2>
+    <p>wolfTPM runs its wrappers and examples against physical TPMs and the TPM 2.0 reference simulator, so the command paths are checked without needing hardware in CI. The PQC work is exercised through key generation, signing, quotes, and credential activation. I also added code-size regression reporting (<a href="https://github.com/wolfSSL/wolfTPM/pull/635">#635</a>), because footprint matters on the targets this library runs on.</p>
+    <ul class="pills"><li class="pill">TPM 2.0 v1.85</li><li class="pill">fwTPM</li><li class="pill">ML-DSA / ML-KEM</li><li class="pill">SPDM TPMs</li><li class="pill">Rust crate</li><li class="pill">SPI / I2C</li></ul>
+  </section>
+
+  <p style="margin-top:44px"><a class="btn" href="../index.html#work">back to work</a> <a class="btn primary" href="https://github.com/wolfSSL/wolfTPM">view the repository</a></p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Aidan Garske · Sacramento, CA</span>
+    <span><a href="https://github.com/aidangarske">github</a> · <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> · <a href="../resume.html">résumé</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>wolfSPDM · Aidan Garske</title>
+<meta name="description" content="wolfSPDM: a portable SPDM 1.2/1.3/1.4 requester for hardware attestation and secure sessions, with no dynamic allocation and post-quantum signatures and key exchange." />
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="dot"></span> aidan garske</a>
+    <nav class="nav">
+      <a href="../index.html#work">work</a>
+      <a href="../resume.html">résumé</a>
+      <a href="https://github.com/aidangarske">github</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap read case-head">
+  <p class="breadcrumb"><a href="../index.html">home</a> / wolfSPDM</p>
+  <h1 style="margin-top:14px">wolfSPDM</h1>
+  <p class="lead">A standalone SPDM requester for proving that a piece of hardware is what it claims to be, and for opening a secure session with it. I took the SPDM core that lived inside wolfTPM and built it out into its own portable stack: the requester, the attestation flows, certificate-chain validation, and post-quantum crypto over the wire.</p>
+  <div class="case-meta">
+    <span>Role: lead contributor</span>
+    <span>C, zero-allocation</span>
+    <a href="https://github.com/wolfSSL/wolfSPDM">wolfSSL/wolfSPDM</a>
+    <a href="https://github.com/wolfSSL/wolfSPDM/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">my pull requests</a>
+  </div>
+
+  <section class="section">
+    <span class="num">01 / What it is</span>
+    <h2>Hardware attestation and secure sessions</h2>
+    <p>SPDM is the DMTF protocol a platform uses to authenticate a component (a TPM, an NVMe drive, a GPU, a network card) and then establish an encrypted, integrity-protected channel to it. It is how a system decides whether to trust the devices plugged into it. wolfSPDM is the requester side: the code that interrogates a device, checks its certificates and measurements, and brings up the session. It runs on wolfCrypt with no dynamic allocation, so it fits inside firmware.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 / What I built</span>
+    <h2>From a TPM subsystem to a protocol stack</h2>
+    <p>SPDM first existed in wolfTPM as the piece that talked to SPDM-capable TPMs. I turned that into a general-purpose requester: a standalone SPDM 1.2/1.3/1.4 implementation (<a href="https://github.com/wolfSSL/wolfSPDM/pull/6">#6</a>), then the restructure that made wolfTPM's SPDM core into the wolfSPDM stack with the standard requester and post-quantum support layered on top (<a href="https://github.com/wolfSSL/wolfSPDM/pull/34">#34</a>).</p>
+    <ul class="clean">
+      <li><span>GET_MEASUREMENTS, CHALLENGE, heartbeat, key update, and certificate-chain validation.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfSPDM/pull/4">#4</a></span></li>
+      <li><span>SPDM 1.4 post-quantum signatures with ML-DSA.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfSPDM/pull/15">#15</a></span></li>
+      <li><span>SPDM 1.4 post-quantum key exchange with ML-KEM (FIPS 203).</span><span class="ref"><a href="https://github.com/wolfSSL/wolfSPDM/pull/18">#18</a></span></li>
+      <li><span>CHUNK_GET message chunking, which is what makes large ML-DSA-87 certificates fit the protocol.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfSPDM/pull/17">#17</a></span></li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <span class="num">03 / The hard part</span>
+    <h2>Post-quantum data does not fit the old message sizes</h2>
+    <p>SPDM was designed around ECDSA and RSA. Post-quantum keys, signatures, and certificates are much larger. An ML-DSA-87 certificate chain does not fit in a single SPDM message. That is why the chunking work matters: without CHUNK_GET, you cannot even retrieve the certificate, let alone verify it. Getting ML-KEM key exchange and ML-DSA signatures to work end to end meant handling the transport limits first, then the crypto, all inside fixed buffers with no room to allocate on the fly.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">04 / How it is tested</span>
+    <h2>Full requester flow against a responder</h2>
+    <p>The requester is exercised against an SPDM responder through the complete flow: version and capability negotiation, algorithm selection, certificate retrieval and chain validation, measurements, challenge, and session key establishment, including the post-quantum algorithm paths. The build runs with no heap, matching the embedded targets this is meant for.</p>
+    <ul class="pills"><li class="pill">SPDM 1.2 / 1.3 / 1.4</li><li class="pill">ML-DSA</li><li class="pill">ML-KEM (FIPS 203)</li><li class="pill">cert-chain validation</li><li class="pill">no malloc</li></ul>
+  </section>
+
+  <p style="margin-top:44px"><a class="btn" href="../index.html#work">back to work</a> <a class="btn primary" href="https://github.com/wolfSSL/wolfSPDM">view the repository</a></p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Aidan Garske · Sacramento, CA</span>
+    <span><a href="https://github.com/aidangarske">github</a> · <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> · <a href="../resume.html">résumé</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

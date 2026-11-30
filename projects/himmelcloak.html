@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>himmelcloak — native Keycloak auth for Linux · Aidan Garske</title>
-<meta name="description" content="Case study: himmelcloak, a Rust library for native, browserless Keycloak (OIDC) authentication on Linux, with HTTPS and crypto routed through wolfSSL and a containerized multi-distribution test suite." />
+<title>himmelcloak · Aidan Garske</title>
+<meta name="description" content="himmelcloak: native, browserless Keycloak authentication for Linux, in Rust. My senior capstone, where I led a six-person team and own the wolfSSL integration and the live multi-distro test suite." />
 <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,7 +15,7 @@
 
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="../index.html"><span class="mark">AG</span> Aidan Garske</a>
+    <a class="brand" href="../index.html"><span class="dot"></span> aidan garske</a>
     <nav class="nav">
       <a href="../index.html#work">work</a>
       <a href="../resume.html">résumé</a>
@@ -24,51 +24,42 @@
   </div>
 </header>
 
-<main class="wrap read">
+<main class="wrap read case-head">
   <p class="breadcrumb"><a href="../index.html">home</a> / himmelcloak</p>
   <h1 style="margin-top:14px">himmelcloak</h1>
-  <p class="lead">Logging a Linux machine into Keycloak natively — no browser, no server plugin — in Rust, with the TLS and crypto handled by wolfSSL.</p>
-
+  <p class="lead">Native Keycloak login for Linux, with no browser. A Rust library that authenticates a user against a self-hosted Keycloak directly, instead of opening a web flow. This is my senior capstone, and the project where I led a six-person team.</p>
   <div class="case-meta">
-    <span><strong>Role:</strong> team member (senior capstone)</span>
-    <span><strong>Repo:</strong> <a href="https://github.com/aidangarske/himmelcloak">aidangarske/himmelcloak</a></span>
-    <span><strong>Stack:</strong> Rust, OIDC, wolfSSL, Docker</span>
-  </div>
-
-  <div class="callout honesty">
-    <b>What's mine vs. the team.</b> himmelcloak is my two-semester senior capstone, built with a four-person team (Elemental Savages) at Sacramento State. The project is a shared effort; my focus is the security-sensitive layer — the wolfSSL / wolfCrypt integration (HTTPS through libcurl built against wolfSSL, and token verification through the <code>wolfssl-wolfcrypt</code> Rust crate) and the containerized multi-distribution test harness.
+    <span>Role: team lead (6 people)</span>
+    <span>Rust, OIDC</span>
+    <a href="https://github.com/aidangarske/himmelcloak">aidangarske/himmelcloak</a>
   </div>
 
   <section class="section">
-    <span class="num">01 — Problem &amp; boundary</span>
-    <h2>SSO without a browser</h2>
-    <p>Keycloak is a standard identity provider, but its login flows assume a browser. That's a poor fit for headless Linux systems, CLI tools, and native applications that want single sign-on without shelling out to a web view or installing a server-side plugin. himmelcloak is a standalone Rust library that authenticates a Linux application against a self-hosted Keycloak directly, using Keycloak's own OIDC APIs wherever they cover a login, and without depending on another Linux login provider.</p>
+    <span class="num">01 / What it is</span>
+    <h2>Keycloak auth without the browser detour</h2>
+    <p>Keycloak is a common self-hosted identity server. The usual way to log in is a browser redirect, which does not fit a server, a CLI, or a headless Linux box. himmelcloak does it natively: OIDC discovery against the realm, a direct-grant login, and verification of the returned ID token, all from Rust with no web view. The plan is to wire it into PAM and SSH so a Linux machine can authenticate its logins against Keycloak directly.</p>
   </section>
 
   <section class="section">
-    <span class="num">02 — Architecture &amp; tradeoffs</span>
-    <h2>Lean on the standard, drive the rest</h2>
-    <p>The design has an OIDC core that covers what the standard APIs already do — discovery, the password direct grant, ID-token verification, token refresh, revocation, and userinfo — behind a clean <code>PublicClientApplication</code> entry point. For the factors Keycloak normally presents only through its browser pages (WebAuthn, recovery codes), the intended path is a typed, resumable flow driver rather than scraping HTML.</p>
-    <p>A deliberate tradeoff: <strong>HTTPS and crypto go through wolfSSL, not the usual Rust TLS stack.</strong> libcurl is built against wolfSSL, and cryptographic operations use the official <code>wolfssl-wolfcrypt</code> crate — so the whole auth path rides on a single, audited, FIPS-capable crypto engine instead of a second one pulled in transitively. Native PAM and SSH login integration is designed but still in progress.</p>
+    <span class="num">02 / Leading the team</span>
+    <h2>Six people, one core</h2>
+    <p>This is a two-semester senior project with a team of six. I led it, which meant owning the architecture and the parts that could not go wrong: the authentication core, the token verification, and the wolfSSL integration that carries the HTTPS and the crypto. I set up the work so the rest of the team could build around a stable center, reviewed the core changes, and kept the security-sensitive code in a state I would sign off on.</p>
   </section>
 
   <section class="section">
-    <span class="num">03 — Verification &amp; debugging</span>
-    <h2>Real Keycloak, seven distributions</h2>
-    <p>Auth code is exactly where "works on my machine" is dangerous, so the suite doesn't mock the identity provider. <code>make test</code> stands up a <strong>live Keycloak</strong> in containers and runs the login flow against it; <code>make demo</code> logs into a real server with the CLI and prints the server's own event log so you can see the login land. The build and tests run across seven Linux distributions (Debian, Ubuntu, openSUSE Leap and Tumbleweed, SLE BCI, Rocky, Fedora) from one <code>DISTRO=</code> switch, which is what catches the packaging and library-path differences that only show up off your own box.</p>
-    <pre><code>make test                      # unit tests, lint, live Keycloak login suite
-make demo METHOD=password      # log into a real Keycloak and show its events
-make test DISTRO=fedora        # same suite on a different distribution
-make test-distros              # all seven, in sequence</code></pre>
+    <span class="num">03 / The hard part</span>
+    <h2>A test suite that runs a real identity server</h2>
+    <p>Authentication code is only as trustworthy as the thing you test it against. Mocking an identity server hides exactly the bugs that matter. So the suite stands up a real Keycloak in a container and runs the login flow against it, across several Linux distributions, the way CI would. That is what lets a change to the auth path be checked against actual token issuance and verification, not a stub.</p>
   </section>
 
   <section class="section">
-    <span class="num">04 — What's next</span>
-    <h2>Roadmap</h2>
-    <p>The native flow driver, WebAuthn, and recovery-code support are in development, and the PAM/SSH integration that would let the whole system log a user into a Linux box — not just an application — is designed and next on the list. As a capstone it's also a lesson in scoping: leaning on Keycloak's standard OIDC surface first meant we had a working, testable login early, and left the hard browserless factors as a clearly bounded second phase.</p>
+    <span class="num">04 / Why it is here</span>
+    <h2>Breadth, and leadership</h2>
+    <p>Most of my work is C, crypto, and firmware. himmelcloak is Rust and application-level, and it is where I ran a team instead of a pull request. It shows the other side of how I work: a larger system, more people, and the discipline of keeping a security core correct while six people build around it.</p>
+    <ul class="pills"><li class="pill">Rust</li><li class="pill">OIDC / Keycloak</li><li class="pill">wolfSSL</li><li class="pill">multi-distro CI</li><li class="pill">team lead</li></ul>
   </section>
 
-  <p style="margin-top:40px"><a class="btn" href="../index.html#work">← Back to all work</a> <a class="btn primary" href="https://github.com/aidangarske/himmelcloak">View the repository ↗</a></p>
+  <p style="margin-top:44px"><a class="btn" href="../index.html#work">back to work</a> <a class="btn primary" href="https://github.com/aidangarske/himmelcloak">view the repository</a></p>
 </main>
 
 <footer class="site-footer">

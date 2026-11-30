@@ -2,9 +2,11 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://aidangarske.github.io/</loc></url>
   <url><loc>https://aidangarske.github.io/resume.html</loc></url>
+  <url><loc>https://aidangarske.github.io/projects/wolfcose.html</loc></url>
+  <url><loc>https://aidangarske.github.io/projects/wolfspdm.html</loc></url>
+  <url><loc>https://aidangarske.github.io/projects/wolftpm.html</loc></url>
+  <url><loc>https://aidangarske.github.io/projects/wolfprovider.html</loc></url>
   <url><loc>https://aidangarske.github.io/projects/wolftrust.html</loc></url>
-  <url><loc>https://aidangarske.github.io/projects/wolfssl-security.html</loc></url>
-  <url><loc>https://aidangarske.github.io/projects/wolfnanotls.html</loc></url>
-  <url><loc>https://aidangarske.github.io/projects/ecosystem.html</loc></url>
   <url><loc>https://aidangarske.github.io/projects/himmelcloak.html</loc></url>
+  <url><loc>https://aidangarske.github.io/projects/ecosystem.html</loc></url>
 </urlset>
