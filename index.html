@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Aidan Garske — Embedded Developer</title>
+<meta name="description" content="Aidan Garske — embedded developer at wolfSSL, a software-only security company. TLS 1.3, post-quantum cryptography, TPM 2.0, TrustZone firmware, and secure boot. 674 merged pull requests, all public and verifiable. Based in Sacramento, CA." />
+<meta property="og:title" content="Aidan Garske — Embedded Developer" />
+<meta property="og:description" content="Embedded security, cryptography, and firmware. 674 public merged pull requests across the wolfSSL ecosystem." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://aidangarske.github.io/" />
+<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="mark">AG</span> Aidan Garske</a>
+    <nav class="nav">
+      <a href="#work">work</a>
+      <a href="#about" class="hide-sm">about</a>
+      <a href="resume.html">résumé</a>
+      <a href="https://github.com/aidangarske">github</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Embedded&nbsp;·&nbsp;Cryptography&nbsp;·&nbsp;Firmware</p>
+    <h1>Aidan Garske</h1>
+    <p class="lead">I'm an <strong>embedded developer</strong> at <strong>wolfSSL</strong> — a software-only security company — where I bring TLS&nbsp;1.3, post-quantum cryptography, and TPM&nbsp;2.0 down onto microcontrollers, new boards, and bare metal. Computer science senior at <strong>Sacramento&nbsp;State</strong>, graduating May&nbsp;2027.</p>
+    <p class="metastrip">674 merged pull requests · all public, all verifiable — click any number.</p>
+    <div class="cta-row">
+      <a class="btn primary" href="#work">see the work ↓</a>
+      <a class="btn" href="resume.html">résumé</a>
+      <a class="btn" href="https://github.com/aidangarske">github ↗</a>
+      <a class="btn" href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>674</b><span>public merged pull requests, and counting</span></div>
+      <div class="stat"><b>12+</b><span>libraries contributed to, from TLS to TPM</span></div>
+      <div class="stat"><b>122</b><span>merged PRs in wolfTPM alone</span></div>
+      <div class="stat"><b>May&nbsp;2024</b><span>at wolfSSL, to present</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="work" class="wrap" style="margin-top:52px">
+  <span class="sec-label">01 — Selected work</span>
+  <h2>Things I've built and broken</h2>
+  <p style="color:var(--muted); max-width:700px; margin-top:-4px">Four deep dives and a tour of the breadth. Each explains the problem, how it's built, how I proved it works, and what I'd do next — with the real code and pull requests to check.</p>
+
+  <div class="grid" style="margin-top:24px">
+    <a class="card flagship" href="projects/wolftrust.html" data-n="01">
+      <span class="kicker">Flagship · embedded security runtime</span>
+      <h3>wolfTrust — a TrustZone Secure Partition Manager</h3>
+      <p>A secure-services runtime for Cortex-M33. I found and closed cross-domain isolation holes: a DMA channel whose transfer kept running into the next guest's RAM after the TrustZone curtain switched, and a Non-secure entry that leaked Secure register state. Both fixes ship with a post-link checker that fails the build if the guard regresses.</p>
+      <ul class="pills"><li class="pill">Armv8-M TrustZone</li><li class="pill">STM32H563</li><li class="pill">PSA / FF-M</li><li class="pill">GTZC / GPDMA</li><li class="pill">55 merged PRs</li></ul>
+      <span class="more" style="margin-top:16px">read the case study →</span>
+    </a>
+
+    <a class="card" href="projects/wolfssl-security.html" data-n="02">
+      <span class="kicker">Shipped at scale</span>
+      <h3>Hardening the wolfSSL library</h3>
+      <p>Correctness and memory-safety fixes merged into wolfSSL itself: enforcing fresh GCM IVs, bounding sniffer handshakes to their records, clamping an AES-CBC chunk on ColdFire, and hardening QNX CAAM memory handling.</p>
+      <ul class="pills"><li class="pill">AEAD / GCM</li><li class="pill">memory safety</li><li class="pill">58 merged PRs</li></ul>
+      <span class="more">read the case study →</span>
+    </a>
+
+    <a class="card" href="projects/wolfnanotls.html" data-n="03">
+      <span class="kicker">My own design</span>
+      <h3>wolfNanoTLS</h3>
+      <p>A TLS 1.3-only client stack with a selectable true zero-allocation mode, built as a thin shell on wolfSSL. Post-quantum ML-KEM-768 and hybrid key exchange, proven to make zero heap calls across a full handshake.</p>
+      <ul class="pills"><li class="pill">TLS 1.3 / RFC 8446</li><li class="pill">zero-alloc</li><li class="pill">PQC hybrid</li></ul>
+      <span class="more">read the case study →</span>
+    </a>
+
+    <a class="card" href="projects/ecosystem.html" data-n="04">
+      <span class="kicker">Breadth · TPM · PQC · boot</span>
+      <h3>Across the wolfSSL ecosystem</h3>
+      <p>TPM&nbsp;2.0 and new-board bring-up (122 PRs), post-quantum crypto across COSE and SPDM, secure boot with wolfBoot, PKCS#11, the OpenSSL provider, a zero-alloc TCP/IP stack, and the C# language wrapper I first wrote.</p>
+      <ul class="pills"><li class="pill">wolfTPM</li><li class="pill">PQC</li><li class="pill">wolfBoot</li><li class="pill">wolfProvider</li><li class="pill">C# wrapper</li></ul>
+      <span class="more">see the tour →</span>
+    </a>
+
+    <a class="card" href="projects/himmelcloak.html" data-n="05">
+      <span class="kicker">Rust · senior capstone</span>
+      <h3>himmelcloak</h3>
+      <p>A Rust library for native, browserless Keycloak authentication on Linux — OIDC discovery, direct-grant login, and ID-token verification, with HTTPS and crypto routed through wolfSSL.</p>
+      <ul class="pills"><li class="pill">Rust</li><li class="pill">OIDC</li><li class="pill">multi-distro CI</li></ul>
+      <span class="more">read the case study →</span>
+    </a>
+  </div>
+</section>
+
+<section id="about" class="wrap read" style="margin-top:44px">
+  <span class="sec-label">02 — About</span>
+  <h2>How I work</h2>
+  <p>I like problems where a small mistake has a real consequence — a nonce reused, a register left set across a security boundary, a buffer read one byte too far. Day to day that means writing and reviewing C for embedded and cryptographic targets, porting wolfSSL and wolfTPM to new silicon and boards, pushing post-quantum crypto into places it hasn't reached yet, and building the tooling that keeps a large codebase honest.</p>
+  <p>I'm precise about what I did versus what a team or a library provided. Where the work is wolfSSL's, I link the exact pull requests that are mine; where a project is my own, I say so.</p>
+
+  <h3>Skills</h3>
+  <dl class="skillgrid">
+    <dt>Languages</dt><dd>C (C89 / embedded), Rust, C#, Assembly (x86, ARM), Go, Java, Python, TypeScript</dd>
+    <dt>Cryptography</dt><dd>TLS&nbsp;1.3, post-quantum (ML-KEM, ML-DSA, hybrid KEX), AEAD, FIPS&nbsp;140-3, constant-time &amp; zeroization discipline</dd>
+    <dt>Embedded</dt><dd>Cortex-M33 / Armv8-M TrustZone, STM32 &amp; NXP, new-board bring-up, TPM&nbsp;2.0, secure boot, PKCS#11, PSA / FF-M, no-malloc designs</dd>
+    <dt>Practice</dt><dd>security review, static analysis, CI, cross-compilation &amp; porting, language bindings, MISRA / DO-178 awareness</dd>
+  </dl>
+
+  <h3>Education</h3>
+  <div class="resume" style="margin-top:4px">
+    <div class="role"><b>B.S. Computer Science — California State University, Sacramento</b><span class="when">Expected May 2027</span></div>
+    <p style="color:var(--muted); margin-top:4px">Coursework in operating systems, computer networks, computer organization, and assembly. Two-semester senior capstone (himmelcloak).</p>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Aidan Garske · Sacramento, CA</span>
+    <span>
+      <a href="https://github.com/aidangarske">github</a> ·
+      <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> ·
+      <a href="resume.html">résumé</a>
+    </span>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Work across the wolfSSL ecosystem · Aidan Garske</title>
+<meta name="description" content="A tour of contributions across the wolfSSL ecosystem: TPM 2.0 and new-board bring-up, post-quantum cryptography, secure boot, PKCS#11, the OpenSSL provider, a zero-allocation TCP/IP stack, the C# language wrapper, and AI-assisted static analysis." />
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="mark">AG</span> Aidan Garske</a>
+    <nav class="nav">
+      <a href="../index.html#work">work</a>
+      <a href="../resume.html">résumé</a>
+      <a href="https://github.com/aidangarske">github</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap read">
+  <p class="breadcrumb"><a href="../index.html">home</a> / across the ecosystem</p>
+  <h1 style="margin-top:14px">Work across the wolfSSL ecosystem</h1>
+  <p class="lead">Beyond the deep dives: trusted hardware, post-quantum crypto, secure boot, networking, language bindings, and the tooling that reviews it all.</p>
+
+  <div class="callout honesty">
+    <b>Reading this honestly.</b> These are wolfSSL team libraries; I'm a contributor, not the sole author (except where noted, like the C# wrapper I first wrote). Each entry links the repository and a filtered list of <em>my</em> merged pull requests. Counts are merged-only and public.
+  </div>
+
+  <div class="callout pqc">
+    <b>A thread through all of it: post-quantum crypto.</b> Much of my work has been getting ML-KEM (Kyber) and ML-DSA (Dilithium) into places that have to run for decades — key exchange in TLS, signatures in COSE and SPDM attestation, and hybrid classical-plus-PQC modes — without the heap or the footprint that embedded targets can't spare. PQC isn't a side feature in this portfolio; it runs through wolfNanoTLS, wolfCOSE, wolfSPDM, and the core library.
+  </div>
+
+  <section class="section">
+    <span class="num">01</span>
+    <h2>Trusted hardware &amp; TPM 2.0</h2>
+
+    <h3><a href="https://github.com/wolfSSL/wolfTPM">wolfTPM</a> &nbsp;<span class="ref"><a href="https://github.com/wolfSSL/wolfTPM/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">122 merged PRs ↗</a></span></h3>
+    <p>My largest single footprint anywhere — a portable TPM&nbsp;2.0 library for embedded use. This is deep, sustained work on the TPM 2.0 command set and wrappers, hardware transport, and especially <strong>new board and platform bring-up</strong>: getting a real TPM talking to new silicon over SPI/I²C. I took it all the way down to hardware, bringing wolfTPM up on a Raspberry&nbsp;Pi&nbsp;4 with an Infineon SLB9672 over hardware SPI under U-Boot, documented end to end in <a href="https://github.com/aidangarske/rpi4-wolftpm-uboot">rpi4-wolftpm-uboot</a>.</p>
+    <ul class="pills"><li class="pill">TPM 2.0</li><li class="pill">new-board bring-up</li><li class="pill">SPI / I²C / U-Boot</li><li class="pill">attestation</li></ul>
+
+    <h3><a href="https://github.com/wolfSSL/wolfPKCS11">wolfPKCS11</a> &nbsp;<span class="ref"><a href="https://github.com/wolfSSL/wolfPKCS11/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">28 merged PRs ↗</a></span></h3>
+    <p>A PKCS#11 cryptographic-token implementation backed by wolfCrypt — mechanisms, session and object handling, and the integration seams that let it stand in for a hardware token or back a TPM/PSA front end.</p>
+    <ul class="pills"><li class="pill">PKCS#11</li><li class="pill">wolfCrypt</li><li class="pill">FIPS-aware</li></ul>
+
+    <h3><a href="https://github.com/wolfSSL/wolfPSA">wolfPSA</a> &nbsp;<span class="ref"><a href="https://github.com/wolfSSL/wolfPSA/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">5 merged PRs ↗</a></span></h3>
+    <p>The Arm PSA Crypto client used by guests in the wolfTrust world — a guest-side wolfCrypt and wolfHSM client, where the embedded security runtime meets the standard PSA API applications call.</p>
+    <ul class="pills"><li class="pill">PSA Crypto</li><li class="pill">wolfHSM</li></ul>
+  </section>
+
+  <section class="section">
+    <span class="num">02</span>
+    <h2>Post-quantum crypto &amp; wire formats</h2>
+
+    <h3><a href="https://github.com/wolfSSL/wolfCOSE">wolfCOSE</a> &nbsp;<span class="ref"><a href="https://github.com/wolfSSL/wolfCOSE/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">61 merged PRs ↗</a></span></h3>
+    <p>A COSE + CBOR implementation for embedded systems with a strict zero-allocation design, <strong>post-quantum signatures</strong>, and FIPS&nbsp;140-3 / DO-178 / MISRA&nbsp;C awareness — the discipline needed for safety- and security-certified deployments. A major contribution area for me, and a showcase for PQC signing in constrained environments.</p>
+    <ul class="pills"><li class="pill">COSE / CBOR</li><li class="pill">zero-alloc</li><li class="pill">ML-DSA</li><li class="pill">MISRA C</li></ul>
+
+    <h3><a href="https://github.com/wolfSSL/wolfSPDM">wolfSPDM</a> &nbsp;<span class="ref"><a href="https://github.com/wolfSSL/wolfSPDM/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">18 merged PRs ↗</a></span></h3>
+    <p>A fast, portable SPDM 1.2/1.3/1.4 requester with no dynamic allocation and post-quantum crypto (ML-DSA, ML-KEM) via wolfCrypt — device attestation and secure session establishment for hardware supply-chain security, quantum-ready from the start.</p>
+    <ul class="pills"><li class="pill">SPDM 1.2–1.4</li><li class="pill">attestation</li><li class="pill">ML-DSA / ML-KEM</li></ul>
+
+    <h3><a href="https://github.com/wolfSSL/wolfip">wolfIP</a> &nbsp;<span class="ref"><a href="https://github.com/wolfSSL/wolfip/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">14 merged PRs ↗</a></span></h3>
+    <p>A lightweight TCP/IP stack with no dynamic memory allocation — the bare-metal networking reference that lets a secure runtime reach the network without pulling in a heap-hungry stack.</p>
+    <ul class="pills"><li class="pill">TCP/IP</li><li class="pill">zero-alloc</li><li class="pill">bare-metal</li></ul>
+  </section>
+
+  <section class="section">
+    <span class="num">03</span>
+    <h2>Secure boot &amp; platform</h2>
+
+    <h3><a href="https://github.com/wolfSSL/wolfBoot">wolfBoot</a> &nbsp;<span class="ref"><a href="https://github.com/wolfSSL/wolfBoot/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">19 merged PRs ↗</a></span></h3>
+    <p>A portable, OS-agnostic secure bootloader for microcontrollers with firmware authentication and update — including post-quantum-capable signature schemes. It's the trusted first stage that measures and launches everything above it, wolfTrust included. One of the libraries that got me into this work in the first place.</p>
+    <ul class="pills"><li class="pill">secure boot</li><li class="pill">firmware update</li><li class="pill">PQC signatures</li></ul>
+
+    <h3><a href="https://github.com/wolfSSL/wolfProvider">wolfProvider</a> &nbsp;<span class="ref"><a href="https://github.com/wolfSSL/wolfProvider/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">89 merged PRs ↗</a></span></h3>
+    <p>A wolfCrypt (and wolfCrypt-FIPS) provider for OpenSSL 3.x — letting an OpenSSL-linked application use wolfCrypt's validated crypto underneath, unchanged. A large, sustained contribution area tying FIPS crypto into the OpenSSL world.</p>
+    <ul class="pills"><li class="pill">OpenSSL 3.x</li><li class="pill">provider API</li><li class="pill">FIPS</li></ul>
+
+    <h3>Embedded ports &amp; cross-compilation</h3>
+    <p>A recurring thread: getting wolfSSL and friends onto new silicon and toolchains — STM32 and NXP Cortex-M parts, Yocto/OpenEmbedded via <a href="https://github.com/wolfSSL/meta-wolfssl">meta-wolfssl</a>, and FPGA SoC crypto offload. Porting is where the abstractions meet the datasheet.</p>
+    <ul class="pills"><li class="pill">STM32 / NXP</li><li class="pill">Yocto</li><li class="pill">cross-compile</li></ul>
+  </section>
+
+  <section class="section">
+    <span class="num">04</span>
+    <h2>Language bindings</h2>
+    <h3>C# and Go wrappers</h3>
+    <p>I wrote the <strong>initial C# wrapper for wolfSSL</strong> — the binding that lets .NET applications use wolfSSL's TLS and crypto — and I've contributed to the <a href="https://github.com/wolfSSL/go-wolfssl">Go wrapper</a> as well. Bindings are their own kind of engineering: getting a safe, idiomatic surface in a managed or garbage-collected language over a C library without leaking its lifetimes or its footguns.</p>
+    <ul class="pills"><li class="pill"><a href="https://github.com/wolfSSL/wolfssl/tree/master/wrapper/CSharp">C# wrapper</a></li><li class="pill">Go wrapper</li><li class="pill">FFI / interop</li></ul>
+  </section>
+
+  <section class="section">
+    <span class="num">05</span>
+    <h2>Tooling</h2>
+    <h3>AI-assisted static analysis &amp; security review</h3>
+    <p>I helped build and develop wolfSSL's AI-assisted static-analysis and automated code-review tooling — multi-phase security scans with CWE mapping, constant-time and zeroization checks, MISRA and RFC-compliance passes, false-positive gating, and CI / pull-request integration. It runs across the C codebases above, and it's shaped how I read code: assume the subtle bug is there, and make the machine help you find it.</p>
+    <ul class="pills"><li class="pill">static analysis</li><li class="pill">CWE mapping</li><li class="pill">constant-time</li><li class="pill">CI integration</li></ul>
+  </section>
+
+  <p style="margin-top:44px"><a class="btn" href="../index.html#work">← back to all work</a> <a class="btn primary" href="https://github.com/aidangarske">all my repositories ↗</a></p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Aidan Garske · Sacramento, CA</span>
+    <span><a href="https://github.com/aidangarske">github</a> · <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> · <a href="../resume.html">résumé</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

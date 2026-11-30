@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>wolfTrust — TrustZone Secure Partition Manager · Aidan Garske</title>
+<meta name="description" content="Case study: closing cross-domain isolation holes in wolfTrust, a Cortex-M33 TrustZone Secure Partition Manager — DMA lock-down, Secure-register scrubbing, and build-time guards that fail if the fix regresses." />
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="mark">AG</span> Aidan Garske</a>
+    <nav class="nav">
+      <a href="../index.html#work">work</a>
+      <a href="../resume.html">résumé</a>
+      <a href="https://github.com/aidangarske">github</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap read">
+  <p class="breadcrumb"><a href="../index.html">home</a> / wolfTrust</p>
+  <h1 style="margin-top:14px">wolfTrust — a TrustZone Secure Partition Manager</h1>
+  <p class="lead">Keeping two mutually distrusting guests apart on one Cortex-M33 — and proving the hardware actually enforces it.</p>
+
+  <div class="case-meta">
+    <span><strong>Role:</strong> core contributor</span>
+    <span><strong>Repo:</strong> <a href="https://github.com/wolfSSL/wolfTrust">wolfSSL/wolfTrust</a></span>
+    <span><strong>My PRs:</strong> <a href="https://github.com/wolfSSL/wolfTrust/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">55 merged ↗</a></span>
+    <span><strong>Stack:</strong> C, Armv8-M asm, STM32H563, PSA/FF-M</span>
+  </div>
+
+  <div class="callout honesty">
+    <b>What's mine vs. the team.</b> wolfTrust is a wolfSSL project with several engineers. The common runtime, the PSA Firmware Framework layer, and the earlier STM32L562 port are the team's. The changes this case study walks through — the STM32H563 DMA lock-down (<a href="https://github.com/wolfSSL/wolfTrust/pull/99">#99</a>), the Non-secure entry scrub (<a href="https://github.com/wolfSSL/wolfTrust/pull/94">#94</a>), and bringing the TPM&nbsp;2.0 / PKCS#11 application APIs onto the port model (<a href="https://github.com/wolfSSL/wolfTrust/pull/92">#92</a>) — are mine, and every claim links the merged pull request.</p>
+  </div>
+
+  <section class="section">
+    <span class="num">01 — Problem &amp; boundary</span>
+    <h2>What the system does, and why it is hard</h2>
+    <p>wolfTrust is a <strong>Secure Partition Manager</strong> for Cortex-M. It uses Arm TrustZone to split a single microcontroller into a trusted Secure world (key storage, crypto, attestation) and one or more Non-secure guests — Zephyr, FreeRTOS, or bare-metal applications — that call into Secure services over PSA Firmware Framework (FF-M) IPC. The reference target is the STM32H563, a Cortex-M33.</p>
+    <p>The hard part isn't the happy path; it's the <em>boundary</em>. The security claim is that a Non-secure guest cannot read or corrupt Secure memory or a peer guest's memory, even if that guest is fully hostile. On Armv8-M the CPU's own accesses are policed by the SAU and MPU — but the CPU is not the only bus master, and a hand-written world switch doesn't get the compiler's help. Two of my fixes live exactly in that gap.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 — Architecture &amp; tradeoffs</span>
+    <h2>Separate the policy from the silicon</h2>
+    <p>wolfTrust is deliberately layered: a reusable runtime (manifest policy, identity, IPC, scheduling, lifecycle, fault recovery) sits above an <strong>architecture adapter</strong> (currently Armv8-M) and a <strong>target port</strong> (currently STM32H563). The payoff is that a new board reuses the runtime and, where it can, the Armv8-M layer; the cost is that every target-specific protection guarantee — which peripherals are Secure, how DMA is fenced — has to be re-established per port and cannot be assumed from the common code.</p>
+    <p>A concrete tradeoff I made in <a href="https://github.com/wolfSSL/wolfTrust/pull/99">#99</a>: <strong>guests on the STM32H563 get no DMA at all.</strong> I could have tried to hand individual channels to individual guests, but on this part the GPDMA controllers are shared bus masters with coarse security attribution — the safe, auditable choice was to make all 16 channels Secure, privileged, and locked at boot and keep the other bus masters (Ethernet, SDMMC, plus HASH/RNG/PKA) Secure too. No in-tree guest needs those masters, so the isolation win costs nothing real today, and it mirrors the pattern the STM32L562 port already used for its DMA.</p>
+    <p>In <a href="https://github.com/wolfSSL/wolfTrust/pull/92">#92</a> the architectural lever was the <em>application API</em>: the same SPM can present Secure PSA Crypto, a firmware TPM&nbsp;2.0, or a PKCS#11 token to the guest, all over one Secure message relay and one wire ABI, each selectable at build time and off by default. That keeps the attack surface to exactly what a product ships.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">03 — Verification &amp; debugging</span>
+    <h2>Two isolation holes, and a guard that won't let them come back</h2>
+
+    <h3>A DMA transfer that outlived the world switch</h3>
+    <p>The STM32H563 port never secured GPDMA1 or GPDMA2. That meant a Non-secure guest could program a DMA channel and start a transfer; when the SPM later flipped the GTZC "curtain" to hand the MCU to a <em>different</em> guest, the channel kept running — now writing into the peer guest's RAM. A quiet, cross-domain memory corruption that never touches the CPU's MPU because the CPU isn't the one doing the access.</p>
+    <p>The fix (<code>wt_h563_gpdma_secure()</code> in a new <code>port/stm32h563/gpdma.c</code>) stops every channel — suspending it first if it is mid-transfer — then marks all 16 Secure, privileged, and locked. Crucially it then <strong>reads the state back</strong>, and <code>wt_gtzc_init()</code> refuses to boot if any channel failed to stop or any bit didn't take. I didn't want a silent "we set it and hoped."</p>
+    <p>Verification runs from the <em>other</em> side of the boundary: the <code>periphneg</code> probes in the bare-metal and Zephyr guests now require every GPDMA channel to read back Secure, privileged, and locked <em>as seen from Non-secure</em>, and a new host suite, <code>tests/host/stm32h563_gpdma</code>, covers the failure modes — channels that never suspend, and Secure/privilege/lock bits that don't take.</p>
+
+    <h3>Registers that still held Secure values across the jump</h3>
+    <p>The very first launch of a Non-secure guest goes through a hand-written <code>bxns</code> in <code>wt_jump_to_ns</code>. Compiler-generated boundary crossings under <code>-mcmse</code> scrub the core registers automatically — but hand-written assembly gets none of that. On <code>main</code>, the guest started executing with <code>r0&ndash;r3</code>, <code>r5&ndash;r12</code>, <code>lr</code>, and the APSR flags still holding Secure boot values: an information leak straight across the security boundary.</p>
+    <p>The fix zeroes <code>r0&ndash;r3</code>, <code>r5&ndash;r12</code>, and <code>lr</code>, and clears every APSR flag (including GE, via <code>msr apsr_nzcvqg</code>) immediately before the <code>bxns</code>. <code>r4</code> is left alone because it holds only the guest's own entry address.</p>
+    <p>The part I'm proudest of is that the fix is enforced <em>mechanically</em>, not by vigilance. A post-link checker, <code>tools/check_ns_entry_scrub.py</code>, runs in every Secure-image build and fails it unless each hand-written <code>bxns</code> is preceded by an unbroken scrub with no later overwrite and no branch landing inside the sequence — and it requires that <strong>exactly one</strong> hand-written <code>bxns</code> exists in the whole tree, so no new site can quietly bypass the check. Its own self-tests (16 disassembly cases, 5 source cases) run as the <code>ns_entry_scrub</code> host suite.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">04 — Evidence</span>
+    <h2>The shape of the fix, and the numbers</h2>
+    <p>The world-switch scrub, simplified to its essentials (the real diff is in <a href="https://github.com/wolfSSL/wolfTrust/pull/94">#94</a>):</p>
+    <pre><code>/* r4 = Non-secure entry point; everything else must be cleared
+ * before we leave the Secure world so no boot-time value leaks. */
+    movs    r0, #0
+    mov     r1, r0
+    mov     r2, r0
+    mov     r3, r0
+    mov     r5, r0
+    /* ... r6-r12, lr ... */
+    msr     apsr_nzcvqg, r0   /* clear N Z C V Q and the GE flags */
+    bxns    r4                /* branch to Non-secure, r4 only */</code></pre>
+    <p>And the application-API work in <a href="https://github.com/wolfSSL/wolfTrust/pull/92">#92</a> is backed by measured flash cost across every supported port. A slice for the STM32H563 (native crypto engine):</p>
+    <table class="data">
+      <thead><tr><th>Application API</th><th>Secure</th><th>App</th><th>Total (bytes)</th><th>vs. PSA</th></tr></thead>
+      <tbody>
+        <tr><td>PSA Crypto</td><td>111,513</td><td>35,624</td><td>147,137</td><td>—</td></tr>
+        <tr><td>TPM 2.0</td><td>97,600</td><td>35,088</td><td>132,688</td><td class="pos">−9.8%</td></tr>
+        <tr><td>PKCS#11</td><td>106,984</td><td>7,800</td><td>114,784</td><td class="pos">−22.0%</td></tr>
+      </tbody>
+    </table>
+    <figure>
+      <figcaption>Every optional cost is a real knob: the firmware-TPM dictionary-attack lockout is on by default and compiles out for ~2.3&nbsp;KB (<code>WT_TPM_DA=0</code>), and <code>WT_INTERFACE_PROFILE</code> trims TPM commands and PKCS#11 mechanisms per build.</figcaption>
+    </figure>
+  </section>
+
+  <section class="section">
+    <span class="num">05 — What I'd do next</span>
+    <h2>Limitations and next steps</h2>
+    <p>Making all DMA Secure is the right default but it's a blunt instrument; a future port that genuinely needs guest-driven DMA will want per-channel attribution fenced by the GTZC, which is a larger design change. The register-scrub checker reasons about a single hand-written <code>bxns</code> — extending wolfTrust to multiple world-switch sites (for example a richer scheduler) means teaching the checker to prove the scrub for each one. And the whole protection story is validated on the STM32H563 reference today; carrying the same read-back-and-refuse discipline to the other Cortex-M33 ports in the registry is the ongoing work.</p>
+  </section>
+
+  <p style="margin-top:40px"><a class="btn" href="../index.html#work">← Back to all work</a> <a class="btn primary" href="https://github.com/wolfSSL/wolfTrust">View the repository ↗</a></p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Aidan Garske · Sacramento, CA</span>
+    <span><a href="https://github.com/aidangarske">github</a> · <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> · <a href="../resume.html">résumé</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

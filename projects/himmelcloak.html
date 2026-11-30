@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>himmelcloak — native Keycloak auth for Linux · Aidan Garske</title>
+<meta name="description" content="Case study: himmelcloak, a Rust library for native, browserless Keycloak (OIDC) authentication on Linux, with HTTPS and crypto routed through wolfSSL and a containerized multi-distribution test suite." />
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="mark">AG</span> Aidan Garske</a>
+    <nav class="nav">
+      <a href="../index.html#work">work</a>
+      <a href="../resume.html">résumé</a>
+      <a href="https://github.com/aidangarske">github</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap read">
+  <p class="breadcrumb"><a href="../index.html">home</a> / himmelcloak</p>
+  <h1 style="margin-top:14px">himmelcloak</h1>
+  <p class="lead">Logging a Linux machine into Keycloak natively — no browser, no server plugin — in Rust, with the TLS and crypto handled by wolfSSL.</p>
+
+  <div class="case-meta">
+    <span><strong>Role:</strong> team member (senior capstone)</span>
+    <span><strong>Repo:</strong> <a href="https://github.com/aidangarske/himmelcloak">aidangarske/himmelcloak</a></span>
+    <span><strong>Stack:</strong> Rust, OIDC, wolfSSL, Docker</span>
+  </div>
+
+  <div class="callout honesty">
+    <b>What's mine vs. the team.</b> himmelcloak is my two-semester senior capstone, built with a four-person team (Elemental Savages) at Sacramento State. The project is a shared effort; my focus is the security-sensitive layer — the wolfSSL / wolfCrypt integration (HTTPS through libcurl built against wolfSSL, and token verification through the <code>wolfssl-wolfcrypt</code> Rust crate) and the containerized multi-distribution test harness.
+  </div>
+
+  <section class="section">
+    <span class="num">01 — Problem &amp; boundary</span>
+    <h2>SSO without a browser</h2>
+    <p>Keycloak is a standard identity provider, but its login flows assume a browser. That's a poor fit for headless Linux systems, CLI tools, and native applications that want single sign-on without shelling out to a web view or installing a server-side plugin. himmelcloak is a standalone Rust library that authenticates a Linux application against a self-hosted Keycloak directly, using Keycloak's own OIDC APIs wherever they cover a login, and without depending on another Linux login provider.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 — Architecture &amp; tradeoffs</span>
+    <h2>Lean on the standard, drive the rest</h2>
+    <p>The design has an OIDC core that covers what the standard APIs already do — discovery, the password direct grant, ID-token verification, token refresh, revocation, and userinfo — behind a clean <code>PublicClientApplication</code> entry point. For the factors Keycloak normally presents only through its browser pages (WebAuthn, recovery codes), the intended path is a typed, resumable flow driver rather than scraping HTML.</p>
+    <p>A deliberate tradeoff: <strong>HTTPS and crypto go through wolfSSL, not the usual Rust TLS stack.</strong> libcurl is built against wolfSSL, and cryptographic operations use the official <code>wolfssl-wolfcrypt</code> crate — so the whole auth path rides on a single, audited, FIPS-capable crypto engine instead of a second one pulled in transitively. Native PAM and SSH login integration is designed but still in progress.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">03 — Verification &amp; debugging</span>
+    <h2>Real Keycloak, seven distributions</h2>
+    <p>Auth code is exactly where "works on my machine" is dangerous, so the suite doesn't mock the identity provider. <code>make test</code> stands up a <strong>live Keycloak</strong> in containers and runs the login flow against it; <code>make demo</code> logs into a real server with the CLI and prints the server's own event log so you can see the login land. The build and tests run across seven Linux distributions (Debian, Ubuntu, openSUSE Leap and Tumbleweed, SLE BCI, Rocky, Fedora) from one <code>DISTRO=</code> switch, which is what catches the packaging and library-path differences that only show up off your own box.</p>
+    <pre><code>make test                      # unit tests, lint, live Keycloak login suite
+make demo METHOD=password      # log into a real Keycloak and show its events
+make test DISTRO=fedora        # same suite on a different distribution
+make test-distros              # all seven, in sequence</code></pre>
+  </section>
+
+  <section class="section">
+    <span class="num">04 — What's next</span>
+    <h2>Roadmap</h2>
+    <p>The native flow driver, WebAuthn, and recovery-code support are in development, and the PAM/SSH integration that would let the whole system log a user into a Linux box — not just an application — is designed and next on the list. As a capstone it's also a lesson in scoping: leaning on Keycloak's standard OIDC surface first meant we had a working, testable login early, and left the hard browserless factors as a clearly bounded second phase.</p>
+  </section>
+
+  <p style="margin-top:40px"><a class="btn" href="../index.html#work">← Back to all work</a> <a class="btn primary" href="https://github.com/aidangarske/himmelcloak">View the repository ↗</a></p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Aidan Garske · Sacramento, CA</span>
+    <span><a href="https://github.com/aidangarske">github</a> · <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> · <a href="../resume.html">résumé</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

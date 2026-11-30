@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>wolfNanoTLS — a zero-allocation TLS 1.3 stack · Aidan Garske</title>
+<meta name="description" content="Case study: wolfNanoTLS, a TLS 1.3-only client with a selectable true zero-allocation mode, built as a thin, interop-identical shell over wolfSSL and proven to make zero heap calls across a full handshake." />
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="mark">AG</span> Aidan Garske</a>
+    <nav class="nav">
+      <a href="../index.html#work">work</a>
+      <a href="../resume.html">résumé</a>
+      <a href="https://github.com/aidangarske">github</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap read">
+  <p class="breadcrumb"><a href="../index.html">home</a> / wolfNanoTLS</p>
+  <h1 style="margin-top:14px">wolfNanoTLS</h1>
+  <p class="lead">A TLS 1.3-only stack small enough for a microcontroller — and a build mode that makes zero heap allocations across the entire handshake, proven at runtime.</p>
+
+  <div class="case-meta">
+    <span><strong>Role:</strong> author (my project)</span>
+    <span><strong>Repo:</strong> <a href="https://github.com/aidangarske/wolfNanoTLS">aidangarske/wolfNanoTLS</a></span>
+    <span><strong>Stack:</strong> C, Make, wolfSSL submodule</span>
+  </div>
+
+  <div class="callout honesty">
+    <b>What's mine vs. what it stands on.</b> I designed and wrote wolfNanoTLS. It is a thin shell <em>on top of</em> wolfSSL, which it consumes as a pinned git submodule and never modifies — all cryptography is reached through a small <code>wc_*</code> provider seam. So the crypto and the TLS 1.3 state machine underneath are upstream wolfSSL; the condensed surface, the memory model, the build system, and the verification harness are mine.
+  </div>
+
+  <section class="section">
+    <span class="num">01 — Problem &amp; boundary</span>
+    <h2>TLS 1.3 without the weight — or the heap</h2>
+    <p>A constrained embedded target often needs exactly one thing from TLS: a modern 1.3 client that can bring up a secure channel and nothing else. A full library can do it, but you carry configuration surface and, more importantly, dynamic allocation you may not be allowed to have — some targets forbid the heap entirely, and many certification regimes want deterministic memory. wolfNanoTLS is a deliberately narrow answer: TLS 1.3 only (RFC&nbsp;8446), with a <strong>selectable true zero-allocation mode</strong>, packaged so that turning a feature off removes it completely — no dangling symbols.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 — Architecture &amp; tradeoffs</span>
+    <h2>A shell, a seam, and a subset</h2>
+    <p>Three decisions define it:</p>
+    <p><strong>Thin shell over a pinned submodule.</strong> wolfNanoTLS never patches wolfSSL. It pins a specific wolfSSL commit and talks to it only through a small provider seam, so upstream security fixes flow in by bumping the pin, and there's no private fork to drift.</p>
+    <p><strong>A behavioral subset, on purpose.</strong> wolfNanoTLS never offers a primitive, group, cipher suite, or extension that wolfSSL itself doesn't — so interoperability is identical to wolfSSL's by construction, and the subset can't accidentally become a different, less-tested TLS. The tradeoff is explicit: this is not where you add an exotic suite; it's where you take a trusted one and make it small.</p>
+    <p><strong>A memory model you choose at build time.</strong> Plain wolfSSL heap (default), <code>WOLFSSL_SMALL_STACK</code> for embedded, or true zero dynamic allocation (<code>WOLFSSL_NO_MALLOC</code>). Crypto capability flags are wolfSSL's own (<code>HAVE_AESGCM</code>, <code>HAVE_ECC</code>…); policy flags are <code>WOLFNANO_*</code>. Off means <em>gone</em>, not stubbed.</p>
+
+    <table class="data">
+      <thead><tr><th>Category</th><th style="text-align:left">Algorithms</th></tr></thead>
+      <tbody>
+        <tr><td>Key exchange</td><td style="text-align:left">ECDHE P-256/P-384, X25519, ML-KEM-768, X25519MLKEM768 (hybrid)</td></tr>
+        <tr><td>Signatures</td><td style="text-align:left">ECDSA P-256/P-384, Ed25519, RSA-PSS, ML-DSA</td></tr>
+        <tr><td>AEAD</td><td style="text-align:left">AES-128/256-GCM, ChaCha20-Poly1305</td></tr>
+        <tr><td>Hash / KDF</td><td style="text-align:left">SHA-256, SHA-384, SHA3-256, HMAC, HKDF</td></tr>
+      </tbody>
+    </table>
+    <p style="color:var(--muted); font-size:0.9rem">Post-quantum ML-KEM-768 and the X25519MLKEM768 hybrid are first-class and compile-out-able, so a device can be quantum-ready without paying for it when it isn't.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">03 — Verification &amp; debugging</span>
+    <h2>Proving the claim, not asserting it</h2>
+    <p>"Zero allocation" is the kind of claim that quietly rots — someone adds a feature, a <code>malloc</code> sneaks back in, and the README still says zero. So in <code>WOLFSSL_NO_MALLOC</code> builds wolfNanoTLS runs a <strong>runtime allocation probe</strong>: the allocator seam is instrumented to count calls, and the test drives a full TLS 1.3 handshake and asserts the count is exactly zero. If any code path reaches the heap, the test fails — the guarantee is checked by the build, not by trust.</p>
+    <p>Correctness of the subset is pinned to the outside world: <code>make interop</code> runs wolfNanoTLS against OpenSSL, wolfSSL, and mbedTLS, in both client and server directions, so "behaves like TLS 1.3" means "a different implementation agrees," not "our own test passes." <code>make test</code> and <code>make bench</code> round out functional and performance coverage.</p>
+    <pre><code>git clone --recursive https://github.com/aidangarske/wolfNanoTLS.git
+cd wolfNanoTLS
+make test       # functional suite
+make interop    # cross-stack interop vs OpenSSL / wolfSSL / mbedTLS
+make bench      # handshake + throughput benchmarks</code></pre>
+  </section>
+
+  <section class="section">
+    <span class="num">04 — What I'd do next</span>
+    <h2>Limitations and next steps</h2>
+    <p>The server (<code>WOLFNANO_SERVER</code>) is the newer half and stays off by default; hardening and broadening its certificate paths is the active work. The zero-allocation guarantee is proven on the handshake — extending the probe to cover long-lived data transfer and renegotiation-free rekeying edge cases is next. And because the whole point is small, I want per-target size budgets in CI so a change that bloats the <code>WOLFSSL_NO_MALLOC</code> build gets caught the same way an allocation does.</p>
+  </section>
+
+  <p style="margin-top:40px"><a class="btn" href="../index.html#work">← Back to all work</a> <a class="btn primary" href="https://github.com/aidangarske/wolfNanoTLS">View the repository ↗</a></p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Aidan Garske · Sacramento, CA</span>
+    <span><a href="https://github.com/aidangarske">github</a> · <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> · <a href="../resume.html">résumé</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

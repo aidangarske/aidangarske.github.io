@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://aidangarske.github.io/sitemap.xml
