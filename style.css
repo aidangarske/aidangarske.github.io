@@ -306,6 +306,20 @@ figcaption { color: var(--muted); font-size: 0.82rem; margin-top: 8px; }
   a { color: #000; text-decoration: none; }
   .wrap { max-width: none; padding: 0; }
   .hero::before, .hero::after { display: none; }
-  .resume h2 { border-color: #000; color: #000; }
+  .resume h2 { border-color: #000; color: #000; margin: 0.9rem 0 0.45rem; padding-bottom: 4px; border-bottom-width: 1px; font-size: 0.72rem; }
+  .resume { padding-top: 0 !important; }
+  .resume h1 { font-size: 1.9rem !important; margin: 0 0 2px !important; }
+  .resume .lead { font-size: 0.95rem !important; }
+  .resume .metastrip { margin-top: 4px !important; }
+  body:has(.resume) { font-size: 9.4pt; line-height: 1.34; }
+  .resume p { margin: 0.3rem 0; }
+  .resume .role { margin-top: 0.45rem; }
+  .resume .role b { font-size: 0.98rem; }
+  .resume ul { margin-top: 0.2rem; }
+  .resume ul li { margin: 0.14rem 0; }
+  .resume .skillgrid dt, .resume .skillgrid dd { padding-top: 3px; padding-bottom: 3px; }
+  .resume .skillgrid dd { font-size: 9.4pt; line-height: 1.34; }
+  .resume .skillgrid dt { font-size: 7.6pt; }
   pre, .callout { break-inside: avoid; }
 }
+@page { size: letter; margin: 0.42in 0.5in; }
