@@ -12,7 +12,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -52,9 +52,11 @@
   </div>
 </section>
 
-<section id="work" class="wrap" style="margin-top:52px">
-  <span class="sec-label">01 — Selected work</span>
-  <h2>Things I've built and broken</h2>
+<section id="work" class="wrap">
+  <div class="sec-head">
+    <span class="sec-label">01 / Selected work</span>
+    <h2>Things I've built &amp; broken.</h2>
+  </div>
   <p style="color:var(--muted); max-width:700px; margin-top:-4px">Four deep dives and a tour of the breadth. Each explains the problem, how it's built, how I proved it works, and what I'd do next — with the real code and pull requests to check.</p>
 
   <div class="grid" style="margin-top:24px">
@@ -100,9 +102,11 @@
   </div>
 </section>
 
-<section id="about" class="wrap read" style="margin-top:44px">
-  <span class="sec-label">02 — About</span>
-  <h2>How I work</h2>
+<section id="about" class="wrap read">
+  <div class="sec-head">
+    <span class="sec-label">02 / About</span>
+    <h2>How I work.</h2>
+  </div>
   <p>I like problems where a small mistake has a real consequence — a nonce reused, a register left set across a security boundary, a buffer read one byte too far. Day to day that means writing and reviewing C for embedded and cryptographic targets, porting wolfSSL and wolfTPM to new silicon and boards, pushing post-quantum crypto into places it hasn't reached yet, and building the tooling that keeps a large codebase honest.</p>
   <p>I'm precise about what I did versus what a team or a library provided. Where the work is wolfSSL's, I link the exact pull requests that are mine; where a project is my own, I say so.</p>
 
