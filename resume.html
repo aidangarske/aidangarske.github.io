@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Aidan Garske · Resume</title>
-<meta name="description" content="Resume of Aidan Garske, software engineer at wolfSSL and CS senior at Sacramento State. Cryptography, trusted hardware, and firmware: COSE, SPDM, TPM 2.0, post-quantum crypto, FIPS on Linux, and secure boot." />
+<meta name="description" content="Resume of Aidan Garske, security software engineer at wolfSSL: applied cryptography, post-quantum, TPM 2.0, TrustZone, secure boot, and embedded firmware." />
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,7 +26,7 @@
 
 <main class="wrap read resume" style="padding-top:44px">
   <h1 style="margin-bottom:4px; font-size:clamp(2.2rem,5vw,3rem)">Aidan Garske</h1>
-  <p class="lead" style="font-size:1.08rem; margin:0">Software Engineer at wolfSSL. Cryptography, trusted hardware, and firmware.</p>
+  <p class="lead" style="font-size:1.08rem; margin:0">Security Software Engineer at wolfSSL. Applied cryptography, trusted hardware, and embedded firmware.</p>
   <p class="metastrip" style="margin-top:10px">
     <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> ·
     <a href="https://github.com/aidangarske">github.com/aidangarske</a> ·
@@ -36,15 +36,19 @@
   <p class="print-hint no-print">Tip: press <kbd>Cmd</kbd> or <kbd>Ctrl</kbd> plus <kbd>P</kbd> to save this page as a PDF.</p>
 
   <h2>Summary</h2>
-  <p>Software engineer at wolfSSL, building and maintaining open-source security libraries in C. I work across cryptography, trusted hardware, and firmware: post-quantum crypto, TPM 2.0, COSE and SPDM attestation, FIPS 140-3, and TrustZone isolation, from new features down to security patches and board bring-up.</p>
+  <p>Security software engineer at wolfSSL with deep, hands-on knowledge of applied cryptography, trusted hardware, and embedded firmware. 650+ merged pull requests across 30+ public wolfSSL repositories, from crypto primitives and protocol state machines to secure boot, TPMs, TrustZone isolation, and new-silicon bring-up.</p>
 
-  <h2>Skills</h2>
+  <h2>Technical skills</h2>
   <dl class="skillgrid">
-    <dt>Languages</dt><dd>Systems languages first (C, C++, Rust, assembly), plus Go, C#, Python, Java, TypeScript, and shell</dd>
-    <dt>Security</dt><dd>secure protocols, post-quantum and classical cryptography, FIPS 140-3, attestation, side-channel-safe code, security review</dd>
-    <dt>Embedded</dt><dd>microcontrollers and SoCs, TrustZone, secure boot, TPMs and HSMs, board bring-up, hardware crypto offload</dd>
-    <dt>Engineering</dt><dd>debugging, testing and CI, porting and cross-compilation, open-source maintenance, Linux, Docker, Git</dd>
-    <dt>Leadership</dt><dd>code review, maintaining large repositories, leading a six-person team, MISRA and DO-178 awareness</dd>
+    <dt>Cryptography</dt><dd>AES (GCM, CCM, CBC, CTR, XTS, SIV), ChaCha20-Poly1305, SHA-2, SHA-3/SHAKE, HMAC, HKDF, CMAC, RSA (PSS, OAEP), ECDSA/ECDH (P-256/384/521), Ed25519/Ed448, X25519/X448, ARIA, SM2/SM3/SM4, DRBG and entropy sources</dd>
+    <dt>Post-quantum</dt><dd>ML-KEM, ML-DSA, SLH-DSA, LMS/HSS, XMSS, hybrid key exchange, PQC in TPM 2.0, PKCS#11, COSE, SPDM, and OpenSSL 3</dd>
+    <dt>Protocols</dt><dd>TLS 1.2/1.3, DTLS 1.3, QUIC, ECH, HPKE, SSH, MQTT, TCP/IP, X.509/PKIX, OCSP/CRL, PKCS#7/CMS, ASN.1/DER, COSE/CBOR, EAT (RFC 9783), SPDM 1.2 to 1.4, DICE</dd>
+    <dt>Trusted hardware</dt><dd>TPM 2.0 (discrete and firmware), PKCS#11, PSA Crypto and FF-M, HSM offload, OpenSSL 3 provider API, hardware crypto engines (Altera SDM, NXP CAAM), FIPS 140-3 (self-tests, integrity check, approved-mode boundary)</dd>
+    <dt>Architecture</dt><dd>Armv8-M TrustZone (SAU, MPU, MPCBB, NSC veneers, exception model), Cortex-M4/M7/M33/M55, Cortex-A, AArch64, x86-64, PowerPC, ColdFire</dd>
+    <dt>Embedded</dt><dd>STM32 (H5, N6, L5), NXP (i.MX RT, MCX, LPC, RW), Altera Agilex 5 SoC FPGA; flash, OTP, QSPI/XSPI, DMA, Ethernet, and TRNG drivers; secure boot, U-Boot, Zephyr, FreeRTOS, bare metal, embedded Linux, Yocto, QNX</dd>
+    <dt>Security practice</dt><dd>constant-time and side-channel-safe code, key zeroization, memory-safety hardening, vulnerability triage and patching, fuzzing, ASan/UBSan, Coverity, CodeQL, cppcheck, MISRA C:2023, DO-178C</dd>
+    <dt>Languages</dt><dd>C (C89, freestanding), assembly (ARM, x86), Rust, C++, Go, C#, Python, Java, TypeScript, shell</dd>
+    <dt>Tooling</dt><dd>GDB, JTAG/SWD probes, Lauterbach TRACE32, QEMU and Cortex-M emulation, cross toolchains, autotools, CMake, GitHub Actions, Docker</dd>
   </dl>
 
   <h2>Experience</h2>
@@ -53,13 +57,13 @@
     <span class="when">May 2024 to Present</span>
   </div>
   <ul>
-    <li>Develop and maintain wolfSSL's open-source C libraries, including wolfSSL, wolfCrypt, wolfTPM, wolfBoot, wolfProvider, and wolfPKCS11: new features, bug fixes, and code review across a large multi-repository codebase.</li>
-    <li>Patch security issues found by static analysis and outside reports, each with a regression test, and harden parsing, bounds checks, and key zeroization across TLS, X.509, PKCS#11, and TPM code.</li>
-    <li>Created wolfCOSE and wolfSPDM, zero-allocation COSE/CBOR and SPDM 1.2 to 1.4 libraries with RFC 9783 attestation and post-quantum signatures.</li>
-    <li>Built wolfTrust, a TF-M alternative for Cortex-M33 TrustZone: faster crypto, advanced session handling, crash protection, PKCS#11 and TPM 2.0 interfaces, and a path to FIPS 140-3 and DO-178.</li>
-    <li>Brought post-quantum crypto (ML-KEM, ML-DSA, SLH-DSA, LMS) into TPM 2.0, firmware TPMs, and the OpenSSL 3.x provider, and set up FIPS 140-3 CI for wolfProvider.</li>
-    <li>Ported to new hardware: Altera Agilex 5 FPGA crypto offload, wolfBoot on STM32N6, NXP RW612, i.MX RT700, and LPC55S69, and wolfTPM under U-Boot on a Raspberry Pi.</li>
-    <li>Built language bindings (the wolfCrypt C# wrapper, the official wolfTPM Rust crate, and go-wolfssl fixes) and helped build AI-assisted static-analysis and review tooling.</li>
+    <li>Maintain and extend wolfSSL, wolfCrypt, and the surrounding stack (wolfTPM, wolfBoot, wolfProvider, wolfPKCS11, wolfHSM, wolfSSH, wolfMQTT, wolfIP): primitives, protocols, ports, CI, and code review.</li>
+    <li>Fix security vulnerabilities from outside reporters and static analysis in parsers, bounds checks, key handling, and protocol state machines, each shipped with a regression test.</li>
+    <li>Created wolfCOSE and wolfSPDM: zero-allocation COSE/CBOR and SPDM 1.2 to 1.4 libraries with RFC 9783 attestation, delegated signing, and post-quantum signatures, sized for secure boot and TrustZone partitions.</li>
+    <li>Built wolfTrust, a TF-M alternative for Armv8-M TrustZone: PSA Crypto on native wolfCrypt, session handling, partition crash recovery, PKCS#11 and TPM 2.0 interfaces, a multi-board port registry, and a path to FIPS 140-3 and DO-178C.</li>
+    <li>Integrated post-quantum algorithms into TPM 2.0, firmware TPMs, PKCS#11, and the OpenSSL 3 provider, and built FIPS 140-3 test and CI coverage.</li>
+    <li>Bring up crypto, secure boot, TCP/IP, and TPM stacks on new MCUs and SoC FPGAs, write hardware offload and flash drivers, and fix Cortex-M emulator bugs (exception entry, IT-block state) upstream in m33mu.</li>
+    <li>Wrote language bindings (wolfCrypt C#, the wolfTPM Rust crate, Go) and built automated static-analysis and security-review tooling used across the codebase.</li>
   </ul>
 
   <h2>Leadership</h2>
@@ -68,8 +72,7 @@
     <span class="when">2025 to Present</span>
   </div>
   <ul>
-    <li>Lead a six-person senior capstone team, sponsored by NVIDIA and openSUSE, building native browserless Keycloak login for Linux in Rust as a sister project to himmelblau.</li>
-    <li>Own the architecture, the security-critical authentication core, and a test suite that runs a live Keycloak across Linux distributions.</li>
+    <li>Lead a six-person capstone team, sponsored by NVIDIA and openSUSE, building browserless Keycloak login for Linux in Rust; own the architecture, the authentication core, and a live-Keycloak test suite across distributions.</li>
   </ul>
 
   <h2>Education</h2>
@@ -77,7 +80,6 @@
     <b>B.S. Computer Science, California State University, Sacramento</b>
     <span class="when">Expected 2027</span>
   </div>
-  <ul><li>Systems-focused coursework in operating systems, networks, computer organization, and assembly.</li></ul>
 
   <p style="margin-top:28px" class="no-print"><a class="btn" href="index.html">back to portfolio</a></p>
 </main>

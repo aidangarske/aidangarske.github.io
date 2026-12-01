@@ -306,23 +306,24 @@ figcaption { color: var(--muted); font-size: 0.82rem; margin-top: 8px; }
   a { color: #000; text-decoration: none; }
   .wrap { max-width: none; padding: 0; }
   .hero::before, .hero::after { display: none; }
-  .resume h2 { border-color: #000; color: #000; margin: 0.9rem 0 0.45rem; padding-bottom: 4px; border-bottom-width: 1px; font-size: 0.72rem; }
+  .resume h2 { border-color: #000; color: #000; margin: 0.7rem 0 0.35rem; padding-bottom: 3px; border-bottom-width: 1px; font-size: 0.72rem; }
   .resume { padding-top: 0 !important; }
   .resume h1 { font-size: 1.9rem !important; margin: 0 0 2px !important; }
   .resume .lead { font-size: 0.95rem !important; }
   .resume .metastrip { margin-top: 4px !important; }
-  body:has(.resume) { font-size: 9.4pt; line-height: 1.34; }
+  body:has(.resume) { font-size: 9.1pt; line-height: 1.3; }
   .resume p { margin: 0.3rem 0; }
   .resume .role { margin-top: 0.45rem; }
   .resume .role b { font-size: 0.98rem; }
   .resume ul { margin-top: 0.2rem; }
-  .resume ul li { margin: 0.14rem 0; }
-  .resume .skillgrid dt, .resume .skillgrid dd { padding-top: 3px; padding-bottom: 3px; }
-  .resume .skillgrid dd { font-size: 9.4pt; line-height: 1.34; }
+  .resume ul li { margin: 0.1rem 0; }
+  .resume .skillgrid dt, .resume .skillgrid dd { padding-top: 2px; padding-bottom: 2px; }
+  .resume .skillgrid dd { font-size: 9.1pt; line-height: 1.3; }
   .resume .skillgrid dt { font-size: 7.6pt; }
+  .resume .skillgrid { margin: 0.25rem 0 0.2rem; }
   pre, .callout { break-inside: avoid; }
 }
-@page { size: letter; margin: 0.42in 0.5in; }
+@page { size: letter; margin: 0.38in 0.5in; }
 
 /* All work index */
 .allwork { max-width: 900px; }
@@ -398,3 +399,4 @@ table.evtable.ba td:first-child { white-space: normal; color: var(--text); }
 .hero.fx-on::before { transform: translate3d(calc(var(--px, 0) * 14px), calc(var(--py, 0) * 10px), 0); transition: transform .8s cubic-bezier(.2,.7,.2,1); }
 main > .hero { margin-top: -58px; }
 main > .hero .hero-inner { padding-top: 90px; }
+h2 .pt { color: var(--accent); }
