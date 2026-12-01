@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>wolfSSH · Aidan Garske</title>
+<meta name="description" content="Seven merged wolfSSH PRs: TPM-backed client keys, server host keys and X.509 host certificates, memory-safety fixes, a 4 KB per-connection shrink, and CI." />
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="dot"></span> aidan garske</a>
+    <nav class="nav">
+      <a href="../index.html#work">work</a>
+      <a href="../resume.html">Resume</a>
+      <a href="https://github.com/aidangarske">github</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap read case-head">
+  <p class="breadcrumb"><a href="../index.html">home</a> / <a href="ecosystem.html">all work</a> / wolfSSH</p>
+  <h1 style="margin-top:14px">wolfSSH</h1>
+  <p class="lead">wolfSSH is a small, portable SSH implementation with SCP and SFTP support. The largest line of work puts SSH keys inside a TPM 2.0 so the private key never enters process memory. I also fixed memory-safety and zeroization bugs and shrank the per-connection allocation.</p>
+  <div class="case-meta">
+    <span>Role: contributor</span>
+    <span>C, SSH-2, SFTP, wolfTPM 2.0, X.509, wolfSSL</span>
+    <a href="https://github.com/wolfSSL/wolfssh">wolfSSL/wolfssh</a>
+    <a href="https://github.com/wolfSSL/wolfssh/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">my pull requests</a>
+  </div>
+
+  <section class="section">
+    <span class="num">01 / Problem and boundary</span>
+    <h2>Keeping SSH keys inside the TPM</h2>
+    <p>A TPM can sign with a key but will not hand the key out. SSH code usually expects key bytes it can parse and keep in a context, so TPM support has to change who signs and what the server advertises. The SSH protocol code, SFTP, and the wolfTPM library belong to their maintainers. My part was the TPM integration in wolfSSH, a set of memory-safety and zeroization fixes, one struct-size reduction, and CI.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 / What I built</span>
+    <h2>My pull requests that matter most</h2>
+    <ul class="clean"><li><span>Added client public key authentication with an RSA key held in a TPM.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssh/pull/754">#754</a></span></li><li><span>Added wolfSSH_CTX_UseTpmHostKey so a server signs the key exchange inside the TPM, for ECDSA P-256, P-384, P-521 and RSA.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssh/pull/1033">#1033</a></span></li><li><span>Added TPM-backed X.509 host certificates and fixed a TPM-build regression that blocked password and keyboard-interactive login.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssh/pull/1081">#1081</a></span></li><li><span>Fixed memory-safety, zeroization and parsing bugs across the agent, SFTP, terminal, FPKI and transport code.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssh/pull/1103">#1103</a></span></li><li><span>Moved the channel name out of the WOLFSSH struct, saving 4096 bytes per connection.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssh/pull/1104">#1104</a></span></li></ul>
+    <ul class="pills"><li class="pill">TPM 2.0</li><li class="pill">SSH host keys</li><li class="pill">X.509</li><li class="pill">Memory safety</li><li class="pill">SFTP</li><li class="pill">CI</li></ul>
+  </section>
+
+  <section class="section">
+    <span class="num">03 / Design choices</span>
+    <h2>A key slot with no key bytes</h2>
+    <p>For server host keys (PR 1033) I added wolfSSH_CTX_UseTpmHostKey in place of UsePrivateKey_buffer for TPM keys. The host key slot stores only the key type and an isTpm flag, with no private key bytes. The key exchange signature is made in the TPM through wolfTPM, and the matching host key algorithm is advertised automatically. The PR body says there are no API breaks and that the build is clean with and without --enable-tpm.</p>
+    <p>PR 1081 added X.509 host certificates on top of that. Certificate slots normally copy the software key from the plain key slot. A TPM key has no bytes to copy, so UpdateHostCertificates now clears any stale software key on the certificate slot and marks it TPM-backed, so certificate key exchange signs through the TPM and not through an old key.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">04 / Debugging</span>
+    <h2>TPM builds could not log in with a password</h2>
+    <p>The symptom, fixed in PR 1081, was that in a TPM build a client could not do password or keyboard-interactive authentication at all.</p>
+    <p>The root cause was in DoUserAuthFailure. Under WOLFSSH_TPM the switch that maps the server&#x27;s offered methods only handled publickey and compiled out the password and keyboard cases. I removed that special case so every offered method maps normally, and enabled the publickey case when WOLFSSH_TPM is set. Then I added a tpmPubkeyTried flag so a client with a TPM key tries publickey first and falls back to password or keyboard on the next failure, instead of dropping those methods for good.</p>
+    <pre class="diffblk"><code>@@ -8760,11 +8760,6 @@ static int DoUserAuthFailure(WOLFSSH* ssh,
+             for (j = 0; j &lt; sizeof(ssh-&gt;supportedAuth); j++) {
+                 if (authList[i] == ssh-&gt;supportedAuth[j]) {
+                     switch(authList[i]) {
+<span class="del">-#ifdef WOLFSSH_TPM</span>
+<span class="del">-                        case ID_USERAUTH_PUBLICKEY:</span>
+<span class="del">-                            authType |= WOLFSSH_USERAUTH_PUBLICKEY;</span>
+<span class="del">-                            break;</span>
+<span class="del">-#else /* !WOLFSSH_TPM */</span>
+                         case ID_USERAUTH_PASSWORD:
+                             authType |= WOLFSSH_USERAUTH_PASSWORD;
+                             break;
+@@ -8776,12 +8771,12 @@ static int DoUserAuthFailure(WOLFSSH* ssh,
+                             }
+                             break;
+ #endif
+<span class="del">-#if !defined(WOLFSSH_NO_RSA) || !defined(WOLFSSH_NO_ECDSA)</span>
+<span class="add">+#if !defined(WOLFSSH_NO_RSA) || !defined(WOLFSSH_NO_ECDSA) || \</span>
+<span class="add">+    defined(WOLFSSH_TPM)</span>
+                         case ID_USERAUTH_PUBLICKEY:
+                             authType |= WOLFSSH_USERAUTH_PUBLICKEY;
+                             break;</code></pre>
+    <p class="ref-line">From <a href="https://github.com/wolfSSL/wolfssh/pull/1081">wolfssh #1081</a>.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">05 / Verification</span>
+    <h2>How each change was checked</h2>
+    <table class="evtable"><thead><tr><th>PR</th><th>Change</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/wolfSSL/wolfssh/pull/1081">#1081</a></td><td>TPM X.509 host certificate and auth fallback</td><td>The tpm-ssh workflow matrix gained a hostkey axis (raw, x509). The x509 cells run the tpmcertserver and tpmcertclient examples; the client trusts the certificate as CA and rejects a mismatched CA.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfssh/pull/1033">#1033</a></td><td>TPM resident host key for ECDSA and RSA</td><td>CI matrix of rsa and ecc keys against the ibmswtpm2 and fwtpm simulators, verified with OpenSSH.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfssh/pull/1104">#1104</a></td><td>Channel name allocated on demand</td><td>PR body measures wolfSSH_new() allocation: 11568 to 7472 B on 64-bit --enable-all, 8400 to 4304 B on 64-bit minimal, 7648 to about 3556 B on 32-bit minimal. New test_wolfSSH_SetChannelType covers the branches.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfssh/pull/1046">#1046</a></td><td>TPM CI hang</td><td>Added a 20 minute job timeout and wrapped the client auth step in timeout 20 after a run hung for about 2 hours.</td></tr></tbody></table>
+  </section>
+
+  <section class="section">
+    <span class="num">06 / Limits and next steps</span>
+    <h2>Limits</h2>
+    <p>TPM client public key authentication is RSA only, and the OpenSSH user certificate path in the README has the same limit. Next I would add ECDSA to the TPM client path so it matches the server host key support.</p>
+  </section>
+
+  <section class="section">
+    <details class="prs rec cs-rec"><summary><b>All my merged pull requests</b> <span>7 in wolfSSL/wolfssh</span></summary><ul class="prlist"><li data-t="build"><a href="https://github.com/wolfSSL/wolfssh/pull/1104">#1104</a><span>Allocate channelName dynamically to shrink WOLFSSH struct by ~4KB</span><time>2026-07</time></li><li data-t="security"><a href="https://github.com/wolfSSL/wolfssh/pull/1103">#1103</a><span>Memory-safety, zeroization, and correctness fixes across agent, SFTP, terminal, FPKI, and transport</span><time>2026-07</time></li><li data-t="tpm"><a href="https://github.com/wolfSSL/wolfssh/pull/1081">#1081</a><span>Add TPM-backed X.509 host certificate support and fix TPM-build client auth</span><time>2026-07</time></li><li data-t="tests tpm"><a href="https://github.com/wolfSSL/wolfssh/pull/1046">#1046</a><span>Add timeout to TPM SSH workflow to prevent multi-hour hangs</span><time>2026-06</time></li><li data-t="tpm"><a href="https://github.com/wolfSSL/wolfssh/pull/1033">#1033</a><span>Add TPM 2.0 resident server host keys for ECDSA and RSA</span><time>2026-06</time></li><li data-t="tests"><a href="https://github.com/wolfSSL/wolfssh/pull/884">#884</a><span>Add more CI workflows for wolfSSH</span><time>2026-03</time></li><li data-t="tpm"><a href="https://github.com/wolfSSL/wolfssh/pull/754">#754</a><span>wolfSSH support for using TPM based key for authentication</span><time>2025-04</time></li></ul></details>
+  </section>
+
+  <p style="margin-top:44px"><a class="btn" href="ecosystem.html">all work</a> <a class="btn primary" href="https://github.com/wolfSSL/wolfssh">view the repository</a></p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Aidan Garske · Sacramento, CA</span>
+    <span><a href="https://github.com/aidangarske">github</a> · <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> · <a href="../resume.html">Resume</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

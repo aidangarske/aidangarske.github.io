@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>go-wolfssl · Aidan Garske</title>
+<meta name="description" content="Contributor to go-wolfssl: fixes to the wolftls connection lifecycle, config handling, wolfx509 and the example programs." />
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="dot"></span> aidan garske</a>
+    <nav class="nav">
+      <a href="../index.html#work">work</a>
+      <a href="../resume.html">Resume</a>
+      <a href="https://github.com/aidangarske">github</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap read case-head">
+  <p class="breadcrumb"><a href="../index.html">home</a> / <a href="ecosystem.html">all work</a> / go-wolfssl</p>
+  <h1 style="margin-top:14px">go-wolfssl</h1>
+  <p class="lead">go-wolfssl is a Go wrapper around the wolfSSL TLS library and wolfCrypt. It has a wolftls package with a crypto/tls style Conn, a wolfx509 package, and example programs. I fixed bugs in all three areas from security review findings. Four of my pull requests are merged, and more are open.</p>
+  <div class="case-meta">
+    <span>Role: contributor</span>
+    <span>Go, cgo, wolfSSL, TLS, X.509</span>
+    <a href="https://github.com/wolfSSL/go-wolfssl">wolfSSL/go-wolfssl</a>
+    <a href="https://github.com/wolfSSL/go-wolfssl/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">my pull requests</a>
+  </div>
+
+  <section class="section">
+    <span class="num">01 / Problem and boundary</span>
+    <h2>What is mine in go-wolfssl</h2>
+    <p>The wrapper calls C through cgo, so Go code has to deal with C callbacks, memory ownership, and wolfSSL&#x27;s I/O model while looking like crypto/tls to callers. The repository belongs to the wolfSSL team. My part is the four merged pull requests: 67 (wolftls Conn lifecycle, concurrency and errors), 68 (wolftls Config handling), 69 (wolfx509 parsing, generation and verification), and 71 (example programs). Each PR body lists the individual findings fixed, one commit per finding.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 / What I built</span>
+    <h2>My pull requests that matter most</h2>
+    <ul class="clean"><li><span>Fixed wolftls Conn lifecycle, concurrency and error handling: Read no longer holds the session lock while waiting on the transport, callbacks recover Go panics, and EOF and timeout errors match crypto/tls.</span><span class="ref"><a href="https://github.com/wolfSSL/go-wolfssl/pull/67">#67</a></span></li><li><span>Fixed wolftls Config handling: certificate chains with intermediates, GetCertificate fallback, ALPN and cipher suite validation, TLS 1.2 default minimum, and IP literal ServerName handling.</span><span class="ref"><a href="https://github.com/wolfSSL/go-wolfssl/pull/68">#68</a></span></li><li><span>Fixed wolfx509 gaps: ParseCertificate fills extensions and SANs, Certificate.Verify returns the verified chain and enforces extended key usage, and the certificate builder rejects bad input.</span><span class="ref"><a href="https://github.com/wolfSSL/go-wolfssl/pull/69">#69</a></span></li><li><span>Fixed bugs and unsafe patterns in the example programs and added CI checks for them.</span><span class="ref"><a href="https://github.com/wolfSSL/go-wolfssl/pull/71">#71</a></span></li></ul>
+    <ul class="pills"><li class="pill">Go</li><li class="pill">cgo</li><li class="pill">TLS</li><li class="pill">X.509</li><li class="pill">Race testing</li><li class="pill">Security fixes</li></ul>
+  </section>
+
+  <section class="section">
+    <span class="num">03 / Design choices</span>
+    <h2>Making a cgo wrapper behave like crypto/tls</h2>
+    <p>In wolftls, a Go net.Conn carries the bytes and wolfSSL does the TLS, so I/O callbacks cross from C back into Go. PR 67 changes the locking so Conn.Read waits on the transport outside the session lock, which keeps Write unblocked while Read waits when wolfSSL has no write dup. Without --enable-writedup, concurrent Read and Write still work but take turns inside wolfSSL, as the README says.</p>
+    <p>The same PR makes errors match crypto/tls. A transport EOF before close_notify becomes io.ErrUnexpectedEOF, and io.EOF is returned only for a real close_notify. A write timeout returns the net.Error timeout with a byte count covering every record delivered, and a canceled HandshakeContext returns an error that wraps the context error. I added a wolftls-race workflow that runs go test -race.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">04 / Debugging</span>
+    <h2>PSK example callbacks ignored their buffer sizes</h2>
+    <p>The PSK client example copied the identity into the buffer wolfSSL passed in with strncpy and the caller&#x27;s length, and never looked at the key buffer size, which the old code explicitly cast to void. The server callback had the matching problem.</p>
+    <p>The fix returns 0, which tells wolfSSL the callback failed, when the identity or key does not fit, and then copies the identity with its terminator. The server callback does the same and now matches the full identity instead of a prefix. To test C code embedded in Go comments, the CI step extracts each callback into a C file and builds it with -fsanitize=address against undersized buffers. The same PR also made the examples check the file descriptor error and print only the bytes read.</p>
+    <pre class="diffblk"><code> //        unsigned int key_max_len)
+ //{
+<span class="add">+//    static const char kIdentity[] = &quot;Client_identity&quot;;</span>
+<span class="add">+//</span>
+ //    (void)ssl;
+ //    (void)hint;
+<span class="del">-//    (void)key_max_len;</span>
+ //
+<span class="del">-//    strncpy(identity, &quot;Client_identity&quot;, id_max_len);</span>
+<span class="add">+//    if (key_max_len &lt; PSK_KEY_LEN || id_max_len &lt; sizeof(kIdentity)) {</span>
+<span class="add">+//        return 0;</span>
+<span class="add">+//    }</span>
+<span class="add">+//</span>
+<span class="add">+//    memcpy(identity, kIdentity, sizeof(kIdentity));</span>
+ //</code></pre>
+    <p class="ref-line">From <a href="https://github.com/wolfSSL/go-wolfssl/pull/71">go-wolfssl #71</a>.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">05 / Verification</span>
+    <h2>How each change was checked</h2>
+    <table class="evtable"><thead><tr><th>PR</th><th>Change</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/wolfSSL/go-wolfssl/pull/71">#71</a></td><td>PSK callbacks bound their output</td><td>CI compiles the extracted client and server callbacks under AddressSanitizer and checks that an undersized key or identity buffer returns 0, and that a longer or shorter server identity is rejected. The PR body gives no counts.</td></tr><tr><td><a href="https://github.com/wolfSSL/go-wolfssl/pull/67">#67</a></td><td>Race and lifecycle tests for wolftls</td><td>New wolftls-race workflow runs go test -race on wolftls and handles against a shared session build, and on wolftls against a write dup build. Tests add TestConcurrentReadWrite payload checks.</td></tr><tr><td><a href="https://github.com/wolfSSL/go-wolfssl/pull/71">#71</a></td><td>Example certificate and server name checks</td><td>test-tls.yml fails if the bundled example certificates are expired, warns inside 60 days, and checks that the client rejects a server name the certificate does not cover.</td></tr></tbody></table>
+  </section>
+
+  <section class="section">
+    <span class="num">06 / Limits and next steps</span>
+    <h2>Limits and in-progress work</h2>
+    <p>This wrapper tracks wolfSSL features through a generated options.go, so behavior depends on how wolfSSL was configured. For example, the IP literal ServerName check uses wolfSSL_check_ip_address on 5.9.2 and later, and concurrent Read and Write only run in parallel with --enable-writedup. More fixes are open and not shipped yet: PR 70 (handles locking, key wiping, curve checks), PR 66 (root package TLS and X509 cgo wrappers), PR 65 (wolfcrypt wrapper argument and error handling), PR 64 (reduced wolfSSL configs) and PR 72 (testing across wolfSSL versions, configs, sanitizers and compilers).</p>
+  </section>
+
+  <section class="section">
+    <details class="prs rec cs-rec"><summary><b>All my merged pull requests</b> <span>4 in wolfSSL/go-wolfssl</span></summary><ul class="prlist"><li data-t="bindings"><a href="https://github.com/wolfSSL/go-wolfssl/pull/68">#68</a><span>Fix wolftls Config handling for certs, ALPN, SNI, and versions</span><time>2026-10</time></li><li data-t="bindings"><a href="https://github.com/wolfSSL/go-wolfssl/pull/69">#69</a><span>Fix wolfx509 parsing, generation, and verification gaps</span><time>2026-10</time></li><li data-t="bindings"><a href="https://github.com/wolfSSL/go-wolfssl/pull/67">#67</a><span>Fix wolftls Conn lifecycle, concurrency, and error handling</span><time>2026-10</time></li><li data-t="bindings"><a href="https://github.com/wolfSSL/go-wolfssl/pull/71">#71</a><span>Fix bugs and unsafe patterns in the example programs</span><time>2026-10</time></li></ul></details>
+  </section>
+
+  <p style="margin-top:44px"><a class="btn" href="ecosystem.html">all work</a> <a class="btn primary" href="https://github.com/wolfSSL/go-wolfssl">view the repository</a></p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Aidan Garske · Sacramento, CA</span>
+    <span><a href="https://github.com/aidangarske">github</a> · <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> · <a href="../resume.html">Resume</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

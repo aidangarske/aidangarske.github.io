@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>meta-wolfssl · Aidan Garske</title>
+<meta name="description" content="Yocto recipes and images for wolfSSL: Agilex 5 FCS offload and wolfBoot integration, wolfProvider image variants, and wolfTPM updates." />
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="dot"></span> aidan garske</a>
+    <nav class="nav">
+      <a href="../index.html#work">work</a>
+      <a href="../resume.html">Resume</a>
+      <a href="https://github.com/aidangarske">github</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap read case-head">
+  <p class="breadcrumb"><a href="../index.html">home</a> / <a href="ecosystem.html">all work</a> / meta-wolfssl</p>
+  <h1 style="margin-top:14px">meta-wolfssl</h1>
+  <p class="lead">meta-wolfssl is the wolfSSL layer for OpenEmbedded and Yocto, with product recipes, examples and bbappend files. The largest are the Altera Agilex 5 integration, which offloads wolfCrypt to the Secure Device Manager through libfcs and adds wolfBoot, and a refactor that builds wolfProvider images in every FIPS and replace-default combination.</p>
+  <div class="case-meta">
+    <span>Role: contributor</span>
+    <span>Yocto, BitBake, Kas, wolfSSL, wolfProvider, wolfTPM, wolfBoot, Altera Agilex 5</span>
+    <a href="https://github.com/wolfSSL/meta-wolfssl">wolfSSL/meta-wolfssl</a>
+    <a href="https://github.com/wolfSSL/meta-wolfssl/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">my pull requests</a>
+  </div>
+
+  <section class="section">
+    <span class="num">01 / Problem and boundary</span>
+    <h2>Yocto recipes for hardware offload and providers</h2>
+    <p>A Yocto layer has to work across board layers, release branches and build modes without breaking the user&#x27;s other recipes. For Agilex 5 that meant fitting into Altera&#x27;s GSRD without file conflicts. For wolfProvider it meant one set of image recipes covering FIPS, non-FIPS, replace-default and standalone. The wolfSSL port and the wolfProvider code are the maintainers&#x27; work. My part is the layer: recipes, bbappends, include files, images, Kas fragments and the build and flash documentation.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 / What I built</span>
+    <h2>My pull requests that matter most</h2>
+    <ul class="clean"><li><span>Added opt-in Agilex 5 FCS integration using libfcs, with a libfcs recipe for non-GSRD builds.</span><span class="ref"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/176">#176</a></span></li><li><span>Added wolfBoot integration: SPL, TF-A, wolfBoot, signed FIT chain and a four-partition A/B WIC layout.</span><span class="ref"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/177">#177</a></span></li><li><span>Refactored wolfProvider into image recipes for every FIPS and replace-default combination, with env, cmd and unit test images.</span><span class="ref"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/121">#121</a> <a href="https://github.com/wolfSSL/meta-wolfssl/pull/127">#127</a></span></li><li><span>Added wolfProvider replace-default unit tests and curl FIPS fixes.</span><span class="ref"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/145">#145</a> <a href="https://github.com/wolfSSL/meta-wolfssl/pull/143">#143</a></span></li><li><span>Added the wolfTPM examples recipe and the 4.2.0 recipe update.</span><span class="ref"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/92">#92</a> <a href="https://github.com/wolfSSL/meta-wolfssl/pull/179">#179</a></span></li></ul>
+    <ul class="pills"><li class="pill">Yocto</li><li class="pill">BitBake</li><li class="pill">Agilex 5</li><li class="pill">wolfBoot</li><li class="pill">wolfProvider</li><li class="pill">wolfTPM</li></ul>
+  </section>
+
+  <section class="section">
+    <span class="num">03 / Design choices</span>
+    <h2>Opt-in offload without breaking GSRD</h2>
+    <p>The Agilex 5 integration (#176) is opt-in and AArch64 only. It handles multilib builds by enabling offload only for AArch64, and works with the GSRD-supplied FCS library without file conflicts. The layer config adds the FCS bbappends only when WOLFSSL_ALTERA_FCS is 1, so other users of the layer see no change. The configure flags --enable-alterafcs and --enable-aesctr go in wolfssl_%.bbappend.</p>
+    <p>One gotcha is documented in the README. The wolfSSL revision must be set in SRCREV, not as rev= in the URL, because the % append also matches meta-openembedded&#x27;s wolfssl recipe, which sets its own SRCREV, and a rev= parameter would conflict during parsing. For the wolfProvider refactor (#121), small include files let any combination of FIPS, non-FIPS, replace-default and standalone modes be composed instead of copied.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">04 / Debugging</span>
+    <h2>Fixing per-release include paths</h2>
+    <p>Several bbappends in the gnutls, libgcrypt, gnupg and wolfProvider curl images built their include path from the Yocto release name in LAYERSERIES_CORENAMES, as inc/&lt;release&gt;/... The paths in the layer were buggy, and I verified the fix in the Jenkins WIC creation job linked in the PR.</p>
+    <p>The fix in #154 drops the computed release directory and points each bbappend at the single inc/ path that exists. The same edit was applied to gnutls, gnupg, libgcrypt and the two curl bbappends.</p>
+    <pre class="diffblk"><code><span class="del">-    yocto_version = d.getVar(&#x27;LAYERSERIES_CORENAMES&#x27;) or &#x27;&#x27;</span>
+<span class="del">-    inc_path = f&#x27;inc/{yocto_version}/gnutls/gnutls-enable-wolfssl.inc&#x27;</span>
+<span class="del">-</span>
+     wolfssl_osp_include_if_provider(
+         d,
+<span class="del">-        inc_file=inc_path,</span>
+<span class="add">+        inc_file=&#x27;inc/gnutls/gnutls-enable-wolfssl.inc&#x27;,</span>
+         allowed_providers=[&#x27;wolfssl-fips&#x27;]</code></pre>
+    <p class="ref-line">From <a href="https://github.com/wolfSSL/meta-wolfssl/pull/154">meta-wolfssl #154</a>.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">05 / Verification</span>
+    <h2>How each change was checked</h2>
+    <table class="evtable"><thead><tr><th>PR</th><th>Change</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/wolfSSL/meta-wolfssl/pull/154">#154</a></td><td>Path fixes in five bbappends</td><td>Tested in the Jenkins wolfprovider-yocto-wic-creation job, build 67, linked in the PR.</td></tr><tr><td><a href="https://github.com/wolfSSL/meta-wolfssl/pull/145">#145</a></td><td>wolfProvider replace-default unit test</td><td>Verified with wolfprovider-image-minimal and wolfprovider-replace-default-image-minimal, per the PR body.</td></tr><tr><td><a href="https://github.com/wolfSSL/meta-wolfssl/pull/176">#176</a></td><td>Agilex 5 FCS integration</td><td>PR body says it validates packaged dependencies and hardware offload on the Agilex 5 board, and documents the Kas, BitBake, WIC flash and verification flow.</td></tr></tbody></table>
+  </section>
+
+  <section class="section">
+    <span class="num">06 / Limits and next steps</span>
+    <h2>Limits and follow-ups</h2>
+    <p>The Agilex 5 integration relies on a wolfSSL master revision pinned in SRCREV until the first wolfSSL release contains the port, and the README says to remove the pin after that. The PR #176 body also lists bumping the SRCREV as a TODO before merge. Offload is only for AArch64, and it needs a libfcs from the GSRD layers or a user recipe. Next I would drop the pins once a release ships the port.</p>
+  </section>
+
+  <section class="section">
+    <details class="prs rec cs-rec"><summary><b>All my merged pull requests</b> <span>17 in wolfSSL/meta-wolfssl</span></summary><ul class="prlist"><li data-t="build ports"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/177">#177</a><span>Add Agilex 5 FCS and wolfBoot integration</span><time>2026-11</time></li><li data-t="build ports"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/176">#176</a><span>Add Agilex 5 FCS Yocto integration using libfcs</span><time>2026-10</time></li><li data-t="build"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/179">#179</a><span>Update wolfTPM recipe to 4.2.0</span><time>2026-09</time></li><li data-t="build"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/157">#157</a><span>Add Latest WP 1.1.1 Release</span><time>2026-02</time></li><li data-t="build"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/154">#154</a><span>fix buggy paths in meta-wolfssl</span><time>2026-01</time></li><li data-t="build tests"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/153">#153</a><span>Update ref version for cmd test specific commit to pr 347</span><time>2026-01</time></li><li data-t="build"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/148">#148</a><span>Update ref version for pr 347</span><time>2026-01</time></li><li data-t="build"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/147">#147</a><span>Update wolfProvider ref</span><time>2025-12</time></li><li data-t="build tests"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/145">#145</a><span>Add support for wolfProvider RD unit test</span><time>2025-12</time></li><li data-t="build fips"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/143">#143</a><span>Add fix for wolfProvider curl FIPS</span><time>2025-12</time></li><li data-t="build"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/136">#136</a><span>Refactor env setup</span><time>2025-12</time></li><li data-t="build"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/138">#138</a><span>Fix openssl patch</span><time>2025-12</time></li><li data-t="build"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/132">#132</a><span>Add fix for loading conf in wolfproviderenv</span><time>2025-12</time></li><li data-t="build"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/131">#131</a><span>Remove debug for wolfprovider</span><time>2025-12</time></li><li data-t="build"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/127">#127</a><span>Add final wolfprovider refactor changes</span><time>2025-11</time></li><li data-t="build"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/121">#121</a><span>wolfProvider Layers Refactor</span><time>2025-11</time></li><li data-t="build"><a href="https://github.com/wolfSSL/meta-wolfssl/pull/92">#92</a><span>Yocto Linux meta recipe for wolfTPM examples</span><time>2025-04</time></li></ul></details>
+  </section>
+
+  <p style="margin-top:44px"><a class="btn" href="ecosystem.html">all work</a> <a class="btn primary" href="https://github.com/wolfSSL/meta-wolfssl">view the repository</a></p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Aidan Garske · Sacramento, CA</span>
+    <span><a href="https://github.com/aidangarske">github</a> · <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> · <a href="../resume.html">Resume</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

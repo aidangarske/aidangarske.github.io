@@ -60,6 +60,58 @@
     <ul class="pills"><li class="pill">Rust</li><li class="pill">OIDC / Keycloak</li><li class="pill">wolfSSL</li><li class="pill">multi-distro CI</li><li class="pill">team lead</li></ul>
   </section>
 
+
+  <section class="section">
+    <span class="num">05 / Design choices</span>
+    <h2>A login driver that fails closed</h2>
+    <p>A login is a single-use AuthFlow. It owns its own cookie jar and the PKCE verifier, state and nonce, all generated with wolfCrypt randomness and kept in zeroizing storage (#166). The callback is only trusted if its state matches the one this login sent. The code exchange (#175) posts the authorization-code grant as a public client with the login&#x27;s verifier, and the returned ID token must pass the existing checks and carry the nonce this login sent. The verifier and nonce are wiped when the login ends, even if the caller drops the exchange before it is first polled.</p>
+    <p>The driver in #177 walks Keycloak&#x27;s pages and hands each one to a factor handler. Any failed check, error, or step dropped mid-request ends the login as failed. Later steps then return a protocol error, and Cancelled means only an explicit cancel(). It also refuses a redirect to another site, more than five redirects, a 307 or 308 straight after a form post, and a login continued by a different client. I chose refusing over recovering because a half-finished login holding secrets is worse than one the user retries.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">06 / Debugging</span>
+    <h2>A flaky lock test that blocked every PR</h2>
+    <p>CI started failing on every open PR. One cause was cargo-deny flagging RUSTSEC-2026-0592, a stack overflow in Url::origin() on nested blob URLs in url 2.5.8. The other was a test, publishes_a_complete_readable_snapshot, that failed intermittently with EWOULDBLOCK.</p>
+    <p>The test takes a non-blocking lock on a state directory. A parallel test forked a child process, and the child inherited the lock file descriptor and held it until its exec closed it. The lock was fine, but the test saw it busy for a short window. In #216 I bumped url to 2.5.9 and form_urlencoded to 1.2.3, and added a test-only helper that retries the non-blocking lock for up to 2 seconds. Production locking is unchanged, so the fix does not hide a real contention bug.</p>
+    <pre class="diffblk"><code><span class="add">+// A child forked by a parallel test holds the lock fd until its exec closes it.</span>
+<span class="add">+#[cfg(test)]</span>
+<span class="add">+fn lock_when_free(directory: &amp;Path) -&gt; io::Result&lt;State&gt; {</span>
+<span class="add">+    let mut tries = 0;</span>
+<span class="add">+    loop {</span>
+<span class="add">+        match State::lock(directory) {</span>
+<span class="add">+            Err(error) if error.kind() == io::ErrorKind::WouldBlock &amp;&amp; tries &lt; 200 =&gt; {</span>
+<span class="add">+                tries += 1;</span>
+<span class="add">+                std::thread::sleep(std::time::Duration::from_millis(10));</span>
+<span class="add">+            }</span>
+<span class="add">+            result =&gt; return result,</span>
+<span class="add">+        }</span>
+<span class="add">+    }</span>
+<span class="add">+}</span>
+<span class="add">+</span>
+ #[cfg(test)]
+ fn save(directory: &amp;Path, contents: &amp;[u8]) -&gt; io::Result&lt;()&gt; {
+<span class="del">-    State::lock(directory)?.save(contents)</span>
+<span class="add">+    lock_when_free(directory)?.save(contents)</span>
+ }</code></pre>
+    <p class="ref-line">From <a href="https://github.com/aidangarske/himmelcloak/pull/216">himmelcloak #216</a>.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">07 / Verification</span>
+    <h2>How each change was checked</h2>
+    <table class="evtable"><thead><tr><th>PR</th><th>Change</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/aidangarske/himmelcloak/pull/216">#216</a></td><td>Retry the test lock, bump url</td><td>fmt, clippy -D warnings, cargo test --workspace --lib, and 30 runs of cargo test -p himmelcloak-cli in himmelcloak-tester:ci, all passing.</td></tr><tr><td><a href="https://github.com/aidangarske/himmelcloak/pull/146">#146</a></td><td>Reject a certificate issued for a different host</td><td>New live test rejects_keycloak_host_name_mismatch reaches the same Keycloak by a name outside the certificate&#x27;s SANs while trusting the test CA. Against Keycloak 26.8 all 3 live tests pass, and pointing the test at keycloak.test makes it fail, which confirms it detects the mismatch.</td></tr><tr><td><a href="https://github.com/aidangarske/himmelcloak/pull/175">#175</a></td><td>Exchange the authorization code for verified tokens</td><td>Unit tests cover token endpoint errors, malformed responses, a missing or wrong nonce, ID token check failures, and ended or abandoned logins. The live scenario logs alice in through a direct-grants-disabled client and rejects a code Keycloak never issued.</td></tr></tbody></table>
+  </section>
+
+  <section class="section">
+    <span class="num">08 / Limits and next steps</span>
+    <h2>What is still open</h2>
+    <p>At the time of #177 no factor handler was registered, so a real login stopped at its first page with UnsupportedFactor until the password handler landed. Required actions that need a browser, such as configuring an authenticator app, are unsupported by design. The one-time-code factor, CLI prompt and phone demo came later in #209, and PAM and SSH integration is still planned, not done.</p>
+  </section>
+
+  <section class="section">
+    <details class="prs rec cs-rec"><summary><b>All my merged pull requests</b> <span>21 in aidangarske/himmelcloak</span></summary><ul class="prlist"><li data-t=""><a href="https://github.com/aidangarske/himmelcloak/pull/217">#217</a><span>Add a verbose login trace for the demo and debugging</span><time>2026-11</time></li><li data-t="tests"><a href="https://github.com/aidangarske/himmelcloak/pull/218">#218</a><span>Run the make targets and CI with Podman</span><time>2026-11</time></li><li data-t="bindings tests"><a href="https://github.com/aidangarske/himmelcloak/pull/216">#216</a><span>Update url to 2.5.9 for RUSTSEC-2026-0592 and retry the sync lock in tests</span><time>2026-11</time></li><li data-t=""><a href="https://github.com/aidangarske/himmelcloak/pull/209">#209</a><span>HC-74: add the one-time-code factor, CLI code prompt, and phone demo</span><time>2026-11</time></li><li data-t="docs tests"><a href="https://github.com/aidangarske/himmelcloak/pull/200">#200</a><span>Update readme build steps, build, test, and demo Himmelcloak through Docker with four make targets</span><time>2026-11</time></li><li data-t="bindings"><a href="https://github.com/aidangarske/himmelcloak/pull/194">#194</a><span>Assign the kc-admin-api scope to the group-sync fixture and fix the Rust 1.99 clippy lint</span><time>2026-11</time></li><li data-t=""><a href="https://github.com/aidangarske/himmelcloak/pull/177">#177</a><span>HC-17: end a login that fails a check as failed rather than cancelled</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/aidangarske/himmelcloak/pull/176">#176</a><span>HC-15: complete the login when Keycloak redirects to the callback</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/aidangarske/himmelcloak/pull/175">#175</a><span>HC-14: exchange the authorization code for verified tokens</span><time>2026-10</time></li><li data-t="security"><a href="https://github.com/aidangarske/himmelcloak/pull/165">#165</a><span>validate oidc discovery metadata</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/aidangarske/himmelcloak/pull/166">#166</a><span>bind authorization requests to login flows</span><time>2026-10</time></li><li data-t="build tests"><a href="https://github.com/aidangarske/himmelcloak/pull/164">#164</a><span>Stop duplicate CI runs by scoping push triggers to main and release</span><time>2026-10</time></li><li data-t="security tests"><a href="https://github.com/aidangarske/himmelcloak/pull/146">#146</a><span>Test that the transport rejects a Keycloak host-name mismatch</span><time>2026-10</time></li><li data-t="build"><a href="https://github.com/aidangarske/himmelcloak/pull/160">#160</a><span>bump wolfssl to 5.9.4 and automate native and toolchain pins</span><time>2026-10</time></li><li data-t="tests"><a href="https://github.com/aidangarske/himmelcloak/pull/154">#154</a><span>Add cross-distro ci images and matrix</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/aidangarske/himmelcloak/pull/150">#150</a><span>Define the challenge and answer contract with cancellation and expiry</span><time>2026-10</time></li><li data-t="bindings"><a href="https://github.com/aidangarske/himmelcloak/pull/161">#161</a><span>Group the pam and nss crates under a crates directory</span><time>2026-10</time></li><li data-t="bindings"><a href="https://github.com/aidangarske/himmelcloak/pull/145">#145</a><span>Split the repository into a three-crate Cargo workspace</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/aidangarske/himmelcloak/pull/143">#143</a><span>Fix architecture diagram rendering</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/aidangarske/himmelcloak/pull/142">#142</a><span>Relicense Himmelcloak under GPL-3.0-or-later only</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/aidangarske/himmelcloak/pull/1">#1</a><span>OIDC core and keyCloack connection basline</span><time>2026-10</time></li></ul></details>
+  </section>
+
   <p style="margin-top:44px"><a class="btn" href="../index.html#work">back to work</a> <a class="btn primary" href="https://github.com/aidangarske/himmelcloak">view the repository</a></p>
 </main>
 

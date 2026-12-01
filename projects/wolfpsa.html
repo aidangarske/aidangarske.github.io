@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>wolfPSA · Aidan Garske</title>
+<meta name="description" content="Size and correctness work on wolfPSA, a PSA Crypto API on wolfCrypt, to fit wolfTrust&#x27;s TrustZone Secure image, including a TLS 1.2 PRF fix." />
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="dot"></span> aidan garske</a>
+    <nav class="nav">
+      <a href="../index.html#work">work</a>
+      <a href="../resume.html">Resume</a>
+      <a href="https://github.com/aidangarske">github</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap read case-head">
+  <p class="breadcrumb"><a href="../index.html">home</a> / <a href="ecosystem.html">all work</a> / wolfPSA</p>
+  <h1 style="margin-top:14px">wolfPSA</h1>
+  <p class="lead">wolfPSA implements the PSA Crypto API and TF-PSA-Crypto interfaces on top of wolfCrypt, so Mbed TLS applications can run on wolfSSL&#x27;s crypto. In wolfTrust it serves PSA Crypto to guests from a TrustZone Secure image. My pull requests cover: validation and fixes, a TLS 1.2 PRF fix, and three rounds of trimming to make the Secure image fit.</p>
+  <div class="case-meta">
+    <span>Role: contributor</span>
+    <span>C, PSA Crypto API, wolfCrypt, TrustZone Secure image</span>
+    <a href="https://github.com/wolfSSL/wolfPSA">wolfSSL/wolfPSA</a>
+    <a href="https://github.com/wolfSSL/wolfPSA/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">my pull requests</a>
+  </div>
+
+  <section class="section">
+    <span class="num">01 / Problem and boundary</span>
+    <h2>A PSA layer small enough for the Secure side</h2>
+    <p>In a Secure image flash is tight and every linked function counts, so the goal was to compile only what the wolfCrypt build and the PSA_WANT set ask for, and to share code between cipher, AEAD, signing and key storage paths. The wolfPSA design and the rest of the code belong to its maintainers. My part is those five PRs: the test and fix series, the PRF fix, and the size work, with each size change measured in wolfTrust&#x27;s Secure image.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 / What I built</span>
+    <h2>My pull requests that matter most</h2>
+    <ul class="clean"><li><span>Shrank wolfPSA for a Secure image: compile only provided algorithms, run P-256 directly on wolfCrypt&#x27;s SP code, stream multipart AEAD instead of buffering it.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfPSA/pull/63">#63</a></span></li><li><span>Shared duplicated cipher, AEAD, signing and key storage code paths with no API or behavior change, saving about 1.6 KB of flash.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfPSA/pull/74">#74</a></span></li><li><span>Ran one-shot AES-CCM through the streaming CCM code and added an opt-in GCM stream path, with a CI check that unsupported ports stop with an #error.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfPSA/pull/81">#81</a></span></li><li><span>Fixed TLS 1.2 PRF key derivation so it passes a MAC algorithm id to wc_PRF_TLS.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfPSA/pull/24">#24</a></span></li><li><span>Added testing, validation and fixes from security review findings.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfPSA/pull/9">#9</a></span></li></ul>
+    <ul class="pills"><li class="pill">PSA Crypto</li><li class="pill">TrustZone</li><li class="pill">wolfCrypt</li><li class="pill">size optimization</li><li class="pill">TLS 1.2 PRF</li><li class="pill">conformance testing</li></ul>
+  </section>
+
+  <section class="section">
+    <span class="num">03 / Design choices</span>
+    <h2>Sharing code paths, and gating what is linked</h2>
+    <p>PR 74 started from duplication: ECC curve sizes came from one lookup table, import, copy and export shared one key record load and check, encrypt and decrypt shared cipher setup, and sign and verify shared the digest step. I kept every existing check. Net 475 lines came out of four files, and the PR measured 1,636 B saved on STM32L562 and 1,604 B on STM32H563 with RAM unchanged.</p>
+    <p>PR 63 and PR 81 then gated features. One-shot CCM runs on the streaming CCM code, so wolfCrypt&#x27;s separate one-shot CCM is not linked. One-shot GCM through the GCM stream is opt-in, because ports that run GCM as one whole message cannot support it. Those ports stop the build with an #error when the option is set, and CI builds 8 port configurations with the option on and requires the error. In wolfTrust&#x27;s Secure image the CCM change saved 1,124 B and the GCM change 608 B in the default set and 800 B in the extended one. On the medium Secure profile (STM32L562), PR 63 took flash from about 111 KB to 95,303 B.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">04 / Debugging</span>
+    <h2>A hash enum passed where a MAC enum was expected</h2>
+    <p>wolfpsa_kdf_tls12_prf and wolfpsa_kdf_tls12_psk_to_ms passed a WC_HASH_TYPE_* value to wc_PRF_TLS, which expects a wc_MACAlgorithm id. The two enums have different values. WC_HASH_TYPE_SHA256 equals sha512_mac, so wc_PRF picked the wrong hash. On a build without SHA-512 it returned HASH_TYPE_E, and on a build with SHA-512 it produced a wrong digest. I found it by running the PSA-Arch dev_apis crypto conformance suite on the STM32H563 M33MU emulator: the TLS 1.2 PRF key derivation test failed because SHA-512 was not enabled.</p>
+    <p>The fix adds wolfpsa_prf_mac_from_alg(), which maps the PSA hash to the wc_MACAlgorithm enum and is used at both wc_PRF_TLS call sites. Only SHA-256, SHA-384 and SHA-512 map. Smaller or truncated hashes return NOT_SUPPORTED, since wc_PRF_TLS would otherwise promote them to SHA-256 silently. The existing tests had the same wrong enum in their reference calls, so I corrected those and added test_tls12_prf, which compares the output with a direct wc_PRF_TLS(sha256_mac) call.</p>
+    <pre class="diffblk"><code><span class="add">+static int wolfpsa_prf_mac_from_alg(psa_algorithm_t alg)</span>
+<span class="add">+{</span>
+<span class="add">+    switch (wolfpsa_hash_type_from_alg(alg)) {</span>
+<span class="add">+        case WC_HASH_TYPE_SHA256:</span>
+<span class="add">+            return sha256_mac;</span>
+<span class="add">+        case WC_HASH_TYPE_SHA384:</span>
+<span class="add">+            return sha384_mac;</span>
+<span class="add">+        case WC_HASH_TYPE_SHA512:</span>
+<span class="add">+            return sha512_mac;</span>
+<span class="add">+        default:</span>
+<span class="add">+            return no_mac;</span>
+<span class="add">+    }</span>
+ ...
+                      ctx-&gt;secret, (word32)ctx-&gt;secret_length,
+                      ctx-&gt;label, (word32)ctx-&gt;label_length,
+                      ctx-&gt;seed, (word32)ctx-&gt;seed_length,
+<span class="del">-                     1, hash_type, NULL, wolfPSA_GetDefaultDevID());</span>
+<span class="add">+                     1, prf_mac, NULL,</span>
+<span class="add">+                     wolfPSA_GetDefaultDevID());</span></code></pre>
+    <p class="ref-line">From <a href="https://github.com/wolfSSL/wolfPSA/pull/24">wolfPSA #24</a>.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">05 / Verification</span>
+    <h2>How each change was checked</h2>
+    <table class="evtable"><thead><tr><th>PR</th><th>Change</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/wolfSSL/wolfPSA/pull/24">#24</a></td><td>TLS 1.2 PRF mapping</td><td>New test_tls12_prf compares PSA_ALG_TLS12_PRF output with a wc_PRF_TLS(sha256_mac) reference; found by the PSA-Arch dev_apis crypto suite on the STM32H563 M33MU emulator.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfPSA/pull/63">#63</a></td><td>ECC import validation and secure-set build</td><td>The PR body notes import validation was compiled out of every build without WOLFSSL_HAVE_XMSS, so off-curve points and zero or n private scalars imported. A new test/secure-set build runs in CI under -Werror and ASAN and rejects six malformed ECC keys.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfPSA/pull/74">#74</a></td><td>Shared code paths</td><td>No API or behavior change. Measured 1,636 B saved on STM32L562 and 1,604 B on STM32H563, RAM unchanged.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfPSA/pull/81">#81</a></td><td>CCM and GCM stream paths</td><td>CI builds 8 port configurations with WOLFPSA_GCM_ONESHOT_STREAM set and requires the #error; measured 1,124 B saved by CCM, 608 B by GCM in the default set.</td></tr></tbody></table>
+  </section>
+
+  <section class="section">
+    <span class="num">06 / Limits and next steps</span>
+    <h2>Limits</h2>
+    <p>The GCM stream option is off by default and is rejected on ports that run GCM as one whole message, so it only helps builds that use the software GCM path. The size numbers come from wolfTrust&#x27;s Secure images on STM32L562 and STM32H563 and may differ in other configurations.</p>
+  </section>
+
+  <section class="section">
+    <details class="prs rec cs-rec"><summary><b>All my merged pull requests</b> <span>5 in wolfSSL/wolfPSA</span></summary><ul class="prlist"><li data-t="build trustzone"><a href="https://github.com/wolfSSL/wolfPSA/pull/81">#81</a><span>Trim the Secure PSA build with shared AEAD paths and narrower gates</span><time>2026-11</time></li><li data-t="trustzone"><a href="https://github.com/wolfSSL/wolfPSA/pull/74">#74</a><span>Share duplicated cipher, AEAD, signing and key storage paths</span><time>2026-11</time></li><li data-t="build pqc trustzone"><a href="https://github.com/wolfSSL/wolfPSA/pull/63">#63</a><span>Shrink wolfPSA for a Secure image and restore ECC import checks without XMSS</span><time>2026-11</time></li><li data-t="trustzone"><a href="https://github.com/wolfSSL/wolfPSA/pull/24">#24</a><span>Fix TLS 1.2 PRF KDFs to pass a MAC algorithm id to wc_PRF_TLS</span><time>2026-09</time></li><li data-t="security tests trustzone"><a href="https://github.com/wolfSSL/wolfPSA/pull/9">#9</a><span>Add Testing Validation and Fixes for wolfPSA</span><time>2026-04</time></li></ul></details>
+  </section>
+
+  <p style="margin-top:44px"><a class="btn" href="ecosystem.html">all work</a> <a class="btn primary" href="https://github.com/wolfSSL/wolfPSA">view the repository</a></p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Aidan Garske · Sacramento, CA</span>
+    <span><a href="https://github.com/aidangarske">github</a> · <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> · <a href="../resume.html">Resume</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>wolfMQTT · Aidan Garske</title>
+<meta name="description" content="Sixteen merged PRs to wolfMQTT: MQTT 5 property validation, QoS 2 state handling, persistent sessions, nonblocking enhanced auth, and TLS broker identity checks." />
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="dot"></span> aidan garske</a>
+    <nav class="nav">
+      <a href="../index.html#work">work</a>
+      <a href="../resume.html">Resume</a>
+      <a href="https://github.com/aidangarske">github</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap read case-head">
+  <p class="breadcrumb"><a href="../index.html">home</a> / <a href="ecosystem.html">all work</a> / wolfMQTT</p>
+  <h1 style="margin-top:14px">wolfMQTT</h1>
+  <p class="lead">wolfMQTT is a small, portable MQTT client library with TLS 1.3 support, plus a broker and example programs in the same tree. Most of them are correctness and hardening work: packet validation, session and QoS state, enhanced authentication, and checking who the TLS peer is.</p>
+  <div class="case-meta">
+    <span>Role: contributor</span>
+    <span>C, MQTT v3.1.1 and v5, TLS 1.3, wolfSSL</span>
+    <a href="https://github.com/wolfSSL/wolfMQTT">wolfSSL/wolfMQTT</a>
+    <a href="https://github.com/wolfSSL/wolfMQTT/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">my pull requests</a>
+  </div>
+
+  <section class="section">
+    <span class="num">01 / Problem and boundary</span>
+    <h2>Protocol state that survives retries</h2>
+    <p>MQTT looks simple on the wire, but the client has to keep state across partial reads, nonblocking retries, multiple threads, and reconnects. A packet that decodes fine can still leave a session, a pending QoS 2 handshake, or an auth exchange in the wrong state. The client library, the broker, and the MQTT 5 design belong to the wolfMQTT maintainers. My part was fixing defects in them: validation and lifecycle bugs in the packet code, broker session persistence, nonblocking enhanced authentication, the TLS host identity check, and the CI jobs (sanitizers, multi-compiler, codespell) that guard the tree. Several PRs came from internal static analysis findings, and their bodies only list finding IDs, so I describe them from the diffs.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 / What I built</span>
+    <h2>My pull requests that matter most</h2>
+    <ul class="clean"><li><span>Moved the MQTT 5 AUTH exchange during CONNECT into resumable per-message state so a nonblocking retry no longer rebuilds or loses it.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfMQTT/pull/574">#574</a> <a href="https://github.com/wolfSSL/wolfMQTT/pull/575">#575</a></span></li><li><span>Made a resumed persistent session survive, and made the TLS client check the broker certificate against the host it connected to, including IP literals.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfMQTT/pull/623">#623</a> <a href="https://github.com/wolfSSL/wolfMQTT/pull/573">#573</a></span></li><li><span>Fixed MQTT 5 property validation and QoS 2 duplicate and retained-store handling in the broker and client.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfMQTT/pull/618">#618</a></span></li><li><span>Hardened QoS delivery, persistent sessions, reauthentication, and MQTT-SN sends.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfMQTT/pull/579">#579</a> <a href="https://github.com/wolfSSL/wolfMQTT/pull/577">#577</a> <a href="https://github.com/wolfSSL/wolfMQTT/pull/552">#552</a></span></li><li><span>Added sanitizer, multi-compiler, and codespell CI workflows.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfMQTT/pull/470">#470</a></span></li></ul>
+    <ul class="pills"><li class="pill">MQTT 5</li><li class="pill">QoS 2</li><li class="pill">Persistent sessions</li><li class="pill">TLS identity</li><li class="pill">Nonblocking</li><li class="pill">CI</li></ul>
+  </section>
+
+  <section class="section">
+    <span class="num">03 / Design choices</span>
+    <h2>Authentication state lives in the CONNECT ACK</h2>
+    <p>In PR 574 the AUTH packet sent during CONNECT used a local MqttAuth object and a pending-response node tied to the CONNECT. On a nonblocking retry the function ran again from the top and rebuilt the AUTH packet from the CONNECT properties. I split MqttClient_Auth into an internal MqttClient_AuthEx that takes the message state and pending node as arguments. CONNECT now keeps that state in the CONNECT ACK object and reuses the client&#x27;s persistent packetAck node, so a retry resumes from the buffered state instead of starting over.</p>
+    <p>The tradeoff is that packetAck is also used for PUBLISH acknowledgements. In the multithreaded build I made registering the AUTH wait and reusing packetAck happen under lockClient, and a PUBLISH response that arrives while an automatic AUTH is pending is rejected with a packet type error. That costs one rejected packet in a rare overlap, and it avoids two threads sharing one buffer.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">04 / Debugging</span>
+    <h2>A decoded property that could not be re-encoded</h2>
+    <p>In PR 618 I fixed a mismatch between the MQTT 5 property encoder and decoder. The decoder only checked that Request Response Information and Request Problem Information were 0 or 1. The encoder checked nothing. Every MQTT 5 Byte property is Boolean-valued, and Maximum QoS shares the same 0 or 1 range, so other byte properties with a value like 2 passed through the decoder.</p>
+    <p>The root cause was a check keyed to two property types instead of the data type. I moved the range check onto the Byte data type in both MqttEncode_Props and MqttDecode_Props. The encoder now returns MQTT_CODE_ERROR_PROPERTY instead of emitting a value a peer would treat as a Protocol Error, and the decoder rejects the same values, so a decoded property always re-encodes. I added a unit test that exercises the encoder length pass with an out-of-range byte.</p>
+    <pre class="diffblk"><code><span class="add">+                /* Every MQTT 5 Byte property is Boolean-valued (0 or 1);</span>
+<span class="add">+                 * Maximum QoS shares the same {0,1} domain. Reject any other</span>
+<span class="add">+                 * value so the encoder never emits a Protocol Error. */</span>
+<span class="add">+                if (cur_prop-&gt;data_byte &gt; 1) {</span>
+<span class="add">+                    return MQTT_TRACE_ERROR(MQTT_CODE_ERROR_PROPERTY);</span>
+<span class="add">+                }</span>
+                 if (buf != NULL) {
+                     *(buf++) = cur_prop-&gt;data_byte;
+                 }
+ ...
+<span class="del">-                /* [MQTT-3.1.2-28/29] Request Response/Problem Information</span>
+<span class="del">-                 * MUST be 0 or 1; any other value is a Protocol Error. */</span>
+<span class="del">-                if ((cur_prop-&gt;type == MQTT_PROP_REQ_RESP_INFO ||</span>
+<span class="del">-                        cur_prop-&gt;type == MQTT_PROP_REQ_PROB_INFO) &amp;&amp;</span>
+<span class="del">-                        cur_prop-&gt;data_byte &gt; 1) {</span>
+<span class="add">+                /* Every MQTT 5 Byte property is Boolean-valued (0 or 1), and</span>
+<span class="add">+                 * Maximum QoS shares the same {0,1} domain; any other value is</span>
+<span class="add">+                 * a Protocol Error. Mirrors MqttEncode_Props so a decoded</span>
+<span class="add">+                 * property always re-encodes. */</span>
+<span class="add">+                if (cur_prop-&gt;data_byte &gt; 1) {</span>
+                     rc = MQTT_TRACE_ERROR(MQTT_CODE_ERROR_PROPERTY);
+                 }</code></pre>
+    <p class="ref-line">From <a href="https://github.com/wolfSSL/wolfMQTT/pull/618">wolfMQTT #618</a>.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">05 / Verification</span>
+    <h2>How each change was checked</h2>
+    <table class="evtable"><thead><tr><th>PR</th><th>Change</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/wolfSSL/wolfMQTT/pull/618">#618</a></td><td>Out-of-range Byte property rejected by encoder; QoS 2 retained-store-full cases for v3.1.1 and v5 clients</td><td>New broker and packet unit tests in tests/test_broker_connect.c; the PR body lists only finding IDs and gives no counts.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfMQTT/pull/623">#623</a></td><td>TLS host identity check, including IP literals and ambiguous numeric spellings</td><td>New tests/test_mqtt_tls_host.c wired into autotools and CMake, plus scripts/broker.test cases using TLS and mutual TLS against localhost with a new test certificate.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfMQTT/pull/470">#470</a></td><td>Sanitizer, multi-compiler and spell-check workflows</td><td>CI jobs for ASan, UBSan and LeakSan, gcc 11 to 13 and clang 14 to 17, and codespell.</td></tr></tbody></table>
+  </section>
+
+  <section class="section">
+    <span class="num">06 / Limits and next steps</span>
+    <h2>What this does not cover</h2>
+    <p>The TLS host check can only verify an IP address certificate entry when wolfSSL is built with WOLFSSL_IP_ALT_NAME and is new enough; otherwise a connection to an IP literal fails closed with NOT_COMPILED_IN, and ambiguous spellings such as 0x7f.0.0.1 are rejected. A user can still skip the check with a flag or a custom peer name, which the README documents. Next I would add a regression test for the AUTH and PUBLISH overlap in the multithreaded build.</p>
+  </section>
+
+  <section class="section">
+    <details class="prs rec cs-rec"><summary><b>All my merged pull requests</b> <span>16 in wolfSSL/wolfMQTT</span></summary><ul class="prlist"><li data-t=""><a href="https://github.com/wolfSSL/wolfMQTT/pull/623">#623</a><span>Preserve resumed MQTT sessions and verify TLS broker identity</span><time>2026-10</time></li><li data-t="security"><a href="https://github.com/wolfSSL/wolfMQTT/pull/618">#618</a><span>Fix MQTT 5 property validation and QoS 2 state handling in broker and client</span><time>2026-09</time></li><li data-t="security"><a href="https://github.com/wolfSSL/wolfMQTT/pull/579">#579</a><span>Harden QoS delivery, persistent sessions, reauthentication, and MQTT SN sends</span><time>2026-09</time></li><li data-t="security"><a href="https://github.com/wolfSSL/wolfMQTT/pull/577">#577</a><span>Harden MQTT protocol validation and lifecycle handling</span><time>2026-08</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfMQTT/pull/575">#575</a><span>Fix broker session persistence and nonblocking CONTINUE handling</span><time>2026-08</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfMQTT/pull/571">#571</a><span>Propagate persistence restore failures</span><time>2026-08</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfMQTT/pull/570">#570</a><span>Preserve the static persistent session delivery</span><time>2026-08</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfMQTT/pull/573">#573</a><span>Preserve persistent sessions on WebSocket close</span><time>2026-08</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfMQTT/pull/574">#574</a><span>Preserve nonblocking enhanced authentication state</span><time>2026-08</time></li><li data-t="security"><a href="https://github.com/wolfSSL/wolfMQTT/pull/572">#572</a><span>Harden CONNECT credential handling compliance</span><time>2026-08</time></li><li data-t="security"><a href="https://github.com/wolfSSL/wolfMQTT/pull/567">#567</a><span>Low-severity hardening and compliance fixes</span><time>2026-08</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfMQTT/pull/568">#568</a><span>Serialize curl getinfo under lockCURL to fix multithread stress race</span><time>2026-08</time></li><li data-t="security"><a href="https://github.com/wolfSSL/wolfMQTT/pull/560">#560</a><span>low-severity hardening, encode/decode validation, credential/payload zeroization, and SN/example fixes</span><time>2026-07</time></li><li data-t="security"><a href="https://github.com/wolfSSL/wolfMQTT/pull/552">#552</a><span>Broker, client, and MQTT v5 packet validation and reliability fixes</span><time>2026-06</time></li><li data-t="security tests"><a href="https://github.com/wolfSSL/wolfMQTT/pull/480">#480</a><span>Add Testing Validation and Fixes for wolfMQTT</span><time>2026-04</time></li><li data-t="tests"><a href="https://github.com/wolfSSL/wolfMQTT/pull/470">#470</a><span>Add new CI tests for wolfMQTT</span><time>2026-03</time></li></ul></details>
+  </section>
+
+  <p style="margin-top:44px"><a class="btn" href="ecosystem.html">all work</a> <a class="btn primary" href="https://github.com/wolfSSL/wolfMQTT">view the repository</a></p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Aidan Garske · Sacramento, CA</span>
+    <span><a href="https://github.com/aidangarske">github</a> · <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> · <a href="../resume.html">Resume</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

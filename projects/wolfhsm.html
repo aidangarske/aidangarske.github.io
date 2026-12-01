@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>wolfHSM · Aidan Garske</title>
+<meta name="description" content="A TrustZone transport for wolfHSM on STM32H5, plus hardening, a SHA3 state bug found on real hardware, and 128-bit flash support." />
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="dot"></span> aidan garske</a>
+    <nav class="nav">
+      <a href="../index.html#work">work</a>
+      <a href="../resume.html">Resume</a>
+      <a href="https://github.com/aidangarske">github</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap read case-head">
+  <p class="breadcrumb"><a href="../index.html">home</a> / <a href="ecosystem.html">all work</a> / wolfHSM</p>
+  <h1 style="margin-top:14px">wolfHSM</h1>
+  <p class="lead">wolfHSM is an HSM library that uses wolfCrypt as its fallback crypto. I added a TrustZone port so a non-secure app on an STM32H5 can use a wolfHSM server that runs in the secure world. I then fixed bugs that showed up on the real board.</p>
+  <div class="case-meta">
+    <span>Role: contributor</span>
+    <span>C, wolfCrypt, ARMv8-M TrustZone, STM32H5</span>
+    <a href="https://github.com/wolfSSL/wolfHSM">wolfSSL/wolfHSM</a>
+    <a href="https://github.com/wolfSSL/wolfHSM/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">my pull requests</a>
+  </div>
+
+  <section class="section">
+    <span class="num">01 / Problem and boundary</span>
+    <h2>What wolfHSM is and what I did</h2>
+    <p>wolfHSM and its client and server design belong to the wolfSSL maintainers. My merged PRs are the STM32 TrustZone transport (348), hardening fixes (425), a SHA3 client state bug (455), support for 128-bit flash programming units (524) and a README grammar fix (35). The companion wolfBoot PR 769 hosts the server in the secure boot image.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 / What I built</span>
+    <h2>My pull requests that matter most</h2>
+    <ul class="clean"><li><span>Added a portable TrustZone non-secure-callable bridge transport for ARMv8-M, with a host unit test and an ASAN CI lane.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfHSM/pull/348">#348</a></span></li><li><span>Added configurable 8-byte and 16-byte flash programming units, since STM32H563 programs internal flash only in 128-bit quadwords.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfHSM/pull/524">#524</a></span></li><li><span>Fixed a SHA3 client bug that returned a wrong digest when the server could not offload.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfHSM/pull/455">#455</a></span></li><li><span>Landed a set of hardening fixes from internal static analysis findings.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfHSM/pull/425">#425</a></span></li></ul>
+    <ul class="pills"><li class="pill">TrustZone-M</li><li class="pill">STM32H5</li><li class="pill">HSM</li><li class="pill">SHA3</li><li class="pill">Flash drivers</li><li class="pill">Hardware debugging</li></ul>
+  </section>
+
+  <section class="section">
+    <span class="num">03 / Design choices</span>
+    <h2>A synchronous bridge across the security boundary</h2>
+    <p>The transport in port/stmicro/stm32-tz/wh_transport_nsc.{c,h} is target-agnostic. A client Send calls a host-supplied veneer, wcs_wolfhsm_transmit, inline and caches the response. The first client Recv returns the cached response. On the secure side, callbacks consume the request that the veneer parked in a static context and write the response into the non-secure caller&#x27;s buffer. The STM32H5 pieces (the veneer, flash adapter, server init) live in the wolfBoot PR.</p>
+    <p>I kept the bridge synchronous so a request and its response never need a second world switch or a shared queue. The non-secure app uses the normal wolfCrypt API, and operations sent through WH_DEV_ID run in the secure world, so keys never leave it. The unit test covers BADARGS, NOTREADY, the happy-path round trip and the request_pending and rsp_size state machine for both callback tables.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">04 / Debugging</span>
+    <h2>SHA3 absorbed the tail twice</h2>
+    <p>On real STM32H5 hardware, SHA3 digests came back wrong, for example SHA3-224 at len=145. It showed up as failing client config tests tracked in issue 412.</p>
+    <p>The client changed the wc_Sha3 state before the server answered NOT_COMPILED_IN. wolfCrypt then fell back to software and hashed the same input again, so the tail was absorbed twice and the digest was silently wrong. I snapshot the Keccak state, the partial block buffer and the index before the offload, and restore them when the offload fails, so the fallback starts clean. The same snapshot covers the DMA one-shot path. A second cause was on the wolfBoot side: the secure server was built without SHA3 while the non-secure client had it, which returned rc=-174.</p>
+    <pre class="diffblk"><code><span class="add">+/* Snapshot of the streaming state the offload path mutates: the Keccak</span>
+<span class="add">+ * state and the locally buffered partial block. */</span>
+<span class="add">+typedef struct {</span>
+<span class="add">+    uint64_t s[25];</span>
+<span class="add">+    uint8_t  t[WC_SHA3_224_BLOCK_SIZE]; /* largest block size: 144 */</span>
+<span class="add">+    uint32_t i;</span>
+<span class="add">+} _Sha3SavedState;</span>
+<span class="add">+</span>
+<span class="add">+static void _Sha3SaveState(const wc_Sha3* sha, _Sha3SavedState* saved)</span>
+<span class="add">+{</span>
+<span class="add">+    saved-&gt;i = sha-&gt;i;</span>
+<span class="add">+    memcpy(saved-&gt;s, sha-&gt;s, sizeof(saved-&gt;s));</span>
+<span class="add">+    memcpy(saved-&gt;t, sha-&gt;t, sizeof(saved-&gt;t));</span>
+<span class="add">+}</span>
+<span class="add">+</span>
+<span class="add">+    /* Leave sha as the caller passed it so a fallback starts clean. */</span>
+<span class="add">+    if (ret != WH_ERROR_OK) {</span>
+<span class="add">+        _Sha3RestoreState(sha, &amp;saved);</span>
+<span class="add">+    }</span></code></pre>
+    <p class="ref-line">From <a href="https://github.com/wolfSSL/wolfHSM/pull/455">wolfHSM #455</a>.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">05 / Verification</span>
+    <h2>How each change was checked</h2>
+    <table class="evtable"><thead><tr><th>PR</th><th>Change</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/wolfSSL/wolfHSM/pull/348">#348</a></td><td>STM32 TrustZone NSC transport</td><td>New wh_test_transport_nsc.c run in a CI lane with STM32_TZ_NSC=1 ASAN=1, plus an end-to-end run on an STM32H5 NUCLEO-H563ZI through the wolfBoot PR.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfHSM/pull/455">#455</a></td><td>SHA3 fallback state</td><td>Found and reproduced on real H5 hardware, where it failed the client config test. The PR body gives no test counts.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfHSM/pull/524">#524</a></td><td>16-byte flash programming units</td><td>Needed for wolfTrust integration on STM32H563. The 8-byte unit stays the default, so existing builds are unchanged.</td></tr></tbody></table>
+  </section>
+
+  <section class="section">
+    <span class="num">06 / Limits and next steps</span>
+    <h2>Limits</h2>
+    <p>The NSC bridge is synchronous and holds one request in a static context, so it serves one outstanding request at a time. The STM32 glue is not in wolfHSM; it lives in wolfBoot. PR 348 also added a nightly test against both latest masters so breakage like issue 396 gets reported. The SHA3 fix restores state only on failure, and I did not change how the server reports missing SHA3.</p>
+  </section>
+
+  <section class="section">
+    <details class="prs rec cs-rec"><summary><b>All my merged pull requests</b> <span>5 in wolfSSL/wolfHSM</span></summary><ul class="prlist"><li data-t="tests"><a href="https://github.com/wolfSSL/wolfHSM/pull/524">#524</a><span>Support 128-bit flash programming units</span><time>2026-09</time></li><li data-t="security"><a href="https://github.com/wolfSSL/wolfHSM/pull/425">#425</a><span>wolfHSM Hardening Fixes</span><time>2026-08</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfHSM/pull/455">#455</a><span>Restore SHA3 client state when the server cannot offload</span><time>2026-07</time></li><li data-t="bindings ports trustzone"><a href="https://github.com/wolfSSL/wolfHSM/pull/348">#348</a><span>Add stm32H5 TrustZone wolfHSM Port</span><time>2026-06</time></li><li data-t="docs"><a href="https://github.com/wolfSSL/wolfHSM/pull/35">#35</a><span>Grammar fix on the README.md for wolfhsm.</span><time>2024-05</time></li></ul></details>
+  </section>
+
+  <p style="margin-top:44px"><a class="btn" href="ecosystem.html">all work</a> <a class="btn primary" href="https://github.com/wolfSSL/wolfHSM">view the repository</a></p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Aidan Garske · Sacramento, CA</span>
+    <span><a href="https://github.com/aidangarske">github</a> · <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> · <a href="../resume.html">Resume</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

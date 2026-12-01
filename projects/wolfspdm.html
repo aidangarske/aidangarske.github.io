@@ -66,6 +66,50 @@
     <ul class="pills"><li class="pill">SPDM 1.2 / 1.3 / 1.4</li><li class="pill">ML-DSA</li><li class="pill">ML-KEM (FIPS 203)</li><li class="pill">cert-chain validation</li><li class="pill">no malloc</li></ul>
   </section>
 
+
+  <section class="section">
+    <span class="num">05 / Design choices</span>
+    <h2>A fixed context, and chunking inside it</h2>
+    <p>Memory is a build choice. By default the caller hands wolfSPDM a buffer of WOLFSPDM_CTX_STATIC_SIZE bytes and wolfSPDM_InitStatic() runs entirely inside it, with no heap. With --enable-dynamic-mem the context comes from wolfSPDM_New() instead, which helps platforms with small stacks. I added that split in #3 and ran the tests in both modes.</p>
+    <p>Post-quantum messages broke the fixed-size picture. ML-DSA-87 responses of about 4.7 to 4.8 KB are larger than a common DataTransferSize (spdm-emu uses 4608 B), so the responder splits them. In #17 the CHUNK_GET reassembly sits inside the two transport functions, wolfSPDM_SendReceive for cleartext and wolfSPDM_SecuredExchange for encrypted messages. Every parser still sees one complete message and the transcript stays correct. It uses one fixed chunkBuf in the context for a single CHUNK_RESPONSE, and the reassembled message lands in the caller&#x27;s existing buffer. The context stayed at 72496 B against a 73728 B cap. Gates let a build drop chunking, drop only the encrypted path, or shrink the buffer. In #76 I later cut handshake CPU by removing a duplicate chain validation, reading certificates in larger pieces, and skipping a full scalar multiplication on P-384 keys.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">06 / Debugging</span>
+    <h2>GET_PUBK rejected before GET_VERSION</h2>
+    <p>On a Nuvoton NPCT75x TPM, wolfSPDM_TCG_GetPubKey sent GET_PUBK as the first message and the part answered with ERROR UnexpectedRequest (0x04). The other TCG path, wolfSPDM_ConnectTCG, already negotiated the version first, so only code that called GetPubKey directly failed.</p>
+    <p>The fix in #39 is that GetPubKey now runs GET_VERSION first when the context is still in its initial state, resets the transcript, and returns a GET_VERSION failure without ever sending GET_PUBK. The test mock now mimics the Nuvoton. It answers GET_PUBK with UnexpectedRequest until it has seen a GET_VERSION, so the old behavior fails the test. A second test makes GET_VERSION fail once and checks that a retry succeeds.</p>
+    <pre class="diffblk"><code>     }
+ 
+<span class="add">+    /* Responders reject GET_PUBK with UnexpectedRequest before GET_VERSION */</span>
+<span class="add">+    if (ctx-&gt;state == WOLFSPDM_STATE_INIT) {</span>
+<span class="add">+        wolfSPDM_TranscriptReset(ctx);</span>
+<span class="add">+        rc = wolfSPDM_GetVersion(ctx);</span>
+<span class="add">+        if (rc != WOLFSPDM_SUCCESS) {</span>
+<span class="add">+            wolfSPDM_DebugPrint(ctx, &quot;GET_PUBK: GET_VERSION failed %d\n&quot;, rc);</span>
+<span class="add">+            return rc;</span>
+<span class="add">+        }</span>
+<span class="add">+    }</span>
+<span class="add">+</span></code></pre>
+    <p class="ref-line">From <a href="https://github.com/wolfSSL/wolfSPDM/pull/39">wolfSPDM #39</a>.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">07 / Verification</span>
+    <h2>How each change was checked</h2>
+    <table class="evtable"><thead><tr><th>PR</th><th>Change</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/wolfSSL/wolfSPDM/pull/39">#39</a></td><td>GetPubKey negotiates version first</td><td>Mock responder rejects GET_PUBK before GET_VERSION. A second case fails GET_VERSION once and checks the retry succeeds.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfSPDM/pull/17">#17</a></td><td>CHUNK_GET reassembly and ML-DSA-87 on the wire</td><td>make check reports 70 (ML-DSA and chunk), 65 (chunk, no ML-DSA), and 64 (both disabled). The strict build is clean with -Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow, and src/spdm_chunk.c has zero allocations. CI runs ML-DSA-44/65/87 across session, measurements, and challenge.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfSPDM/pull/3">#3</a></td><td>Static and dynamic memory modes</td><td>Tested across 4 configurations: dynamic-mem and static, each with spdm-emu and with Nuvoton (5/5).</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfSPDM/pull/76">#76</a></td><td>Fewer duplicate checks in the standard handshake</td><td>Set B library and crypto CPU per handshake went from 1.86 ms to 0.99 ms on x86_64. The 16.8 KB ML-DSA-65 chain went from 26 messages to 19, and SPDM 1.4 PQ total CPU from 3.20 ms to 2.36 ms.</td></tr></tbody></table>
+  </section>
+
+  <section class="section">
+    <span class="num">08 / Limits and next steps</span>
+    <h2>Limits</h2>
+    <p>The context is large, 72496 B with chunking in the build, so very small targets need to lower WOLFSPDM_CHUNK_BUF_SIZE or drop chunking. The largest single message is capped at 4096 by default (WOLFSPDM_DATA_TRANSFER_SIZE), and larger ones depend on the responder supporting chunking. Chunking has been exercised against spdm-emu and small-buffer responders in CI. The public key skip in #76 relies on P-384 having cofactor 1, and wolfSSL builds before v5.9.1 without USE_ECC_B_PARAM fall back to the full check.</p>
+  </section>
+
+  <section class="section">
+    <details class="prs rec cs-rec"><summary><b>All my merged pull requests</b> <span>18 in wolfSSL/wolfSPDM</span></summary><ul class="prlist"><li data-t="attest"><a href="https://github.com/wolfSSL/wolfSPDM/pull/76">#76</a><span>Drop redundant certificate and key checks from the standard handshake</span><time>2026-11</time></li><li data-t="attest"><a href="https://github.com/wolfSSL/wolfSPDM/pull/39">#39</a><span>Negotiate the SPDM version before GET_PUBK</span><time>2026-11</time></li><li data-t="attest docs"><a href="https://github.com/wolfSSL/wolfSPDM/pull/36">#36</a><span>Clean up the README and wiki documentation</span><time>2026-10</time></li><li data-t="attest pqc"><a href="https://github.com/wolfSSL/wolfSPDM/pull/34">#34</a><span>Make wolfTPM&#x27;s SPDM core the wolfSPDM stack, with the standard requester and PQC on top</span><time>2026-10</time></li><li data-t="attest"><a href="https://github.com/wolfSSL/wolfSPDM/pull/35">#35</a><span>Add bug, feature, and tracked follow-up issue forms</span><time>2026-09</time></li><li data-t="attest fips pqc"><a href="https://github.com/wolfSSL/wolfSPDM/pull/18">#18</a><span>Add SPDM 1.4 ML-KEM post-quantum key exchange (FIPS 203)</span><time>2026-06</time></li><li data-t="attest pqc"><a href="https://github.com/wolfSSL/wolfSPDM/pull/17">#17</a><span>Add SPDM 1.2 CHUNK_GET message chunking and enable ML-DSA-87 over the wire</span><time>2026-06</time></li><li data-t="attest tests"><a href="https://github.com/wolfSSL/wolfSPDM/pull/16">#16</a><span>Point CI branch triggers at main after default branch rename</span><time>2026-06</time></li><li data-t="attest pqc"><a href="https://github.com/wolfSSL/wolfSPDM/pull/15">#15</a><span>Add SPDM 1.4 ML-DSA post-quantum signature support</span><time>2026-06</time></li><li data-t="attest docs"><a href="https://github.com/wolfSSL/wolfSPDM/pull/9">#9</a><span>Use GitHub Wiki for wolfSPDM documentation</span><time>2026-05</time></li><li data-t="attest docs"><a href="https://github.com/wolfSSL/wolfSPDM/pull/8">#8</a><span>Add wolfSPDM wiki documentation</span><time>2026-05</time></li><li data-t="attest"><a href="https://github.com/wolfSSL/wolfSPDM/pull/6">#6</a><span>Standalone SPDM 1.2/1.3/1.4 requester</span><time>2026-05</time></li><li data-t="attest tests"><a href="https://github.com/wolfSSL/wolfSPDM/pull/7">#7</a><span>Add empty brace scope CI scan</span><time>2026-05</time></li><li data-t="attest docs"><a href="https://github.com/wolfSSL/wolfSPDM/pull/5">#5</a><span>Fix wolfssl default config in readme</span><time>2026-02</time></li><li data-t="attest security"><a href="https://github.com/wolfSSL/wolfSPDM/pull/4">#4</a><span>Add SPDM measurements, challenge, heartbeat, key update, and cert chain validation</span><time>2026-02</time></li><li data-t="attest"><a href="https://github.com/wolfSSL/wolfSPDM/pull/3">#3</a><span>Add static memory and dynamic memory</span><time>2026-02</time></li><li data-t="attest ports"><a href="https://github.com/wolfSSL/wolfSPDM/pull/2">#2</a><span>Fix SPDM Nuvoton session establishment and refactor</span><time>2026-02</time></li><li data-t="attest tests"><a href="https://github.com/wolfSSL/wolfSPDM/pull/1">#1</a><span>Fix CI Workflow Failures</span><time>2026-02</time></li></ul></details>
+  </section>
+
   <p style="margin-top:44px"><a class="btn" href="../index.html#work">back to work</a> <a class="btn primary" href="https://github.com/wolfSSL/wolfSPDM">view the repository</a></p>
 </main>
 

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>wolfSSL OSP (wolfProvider application ports) · Aidan Garske</title>
+<meta name="description" content="Patches and test harnesses that run hostap, gRPC, curl, stunnel, libssh2, krb5, bind9, socat and openldap against wolfProvider, including FIPS." />
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="dot"></span> aidan garske</a>
+    <nav class="nav">
+      <a href="../index.html#work">work</a>
+      <a href="../resume.html">Resume</a>
+      <a href="https://github.com/aidangarske">github</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap read case-head">
+  <p class="breadcrumb"><a href="../index.html">home</a> / <a href="ecosystem.html">all work</a> / wolfSSL OSP (wolfProvider application ports)</p>
+  <h1 style="margin-top:14px">wolfSSL OSP (wolfProvider application ports)</h1>
+  <p class="lead">The osp repo holds patches that let real open-source applications run their own test suites against wolfProvider, the OpenSSL 3 provider backed by wolfCrypt. They cover hostap, gRPC, curl, stunnel, libssh2, krb5, bind9, socat, openldap, OpenSSH, OpenVPN and more, plus libacvp post-quantum coverage. The point is simple: prove wolfProvider against software people actually deploy.</p>
+  <div class="case-meta">
+    <span>Role: contributor</span>
+    <span>C, Python, OpenSSL 3 provider API, wolfProvider, wolfCrypt FIPS, patches and CI test harnesses</span>
+    <a href="https://github.com/wolfSSL/osp">wolfSSL/osp</a>
+    <a href="https://github.com/wolfSSL/osp/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">my pull requests</a>
+  </div>
+
+  <section class="section">
+    <span class="num">01 / Problem and boundary</span>
+    <h2>Proving a provider against deployed software</h2>
+    <p>A provider can pass its own unit tests and still break an application, because applications make assumptions about OpenSSL behavior, algorithm availability and key sizes. Each port here takes an upstream project at a pinned tag, patches it so it builds and tests against wolfProvider, and runs the project&#x27;s own test suite. FIPS makes this harder, since many stock tests use algorithms such as MD5, MD4 and DES that a FIPS module must refuse. wolfProvider itself belongs to its maintainers. My part is the patches, the test fixtures and the proof that crypto really goes through the provider.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 / What I built</span>
+    <h2>My pull requests that matter most</h2>
+    <ul class="clean"><li><span>Made the hostap FIPS patch load wolfProvider at process start and run on approved algorithms only.</span><span class="ref"><a href="https://github.com/wolfSSL/osp/pull/357">#357</a></span></li><li><span>Added 5.9.1 FIPS patches for krb5, hostap, stunnel, libssh2 and curl.</span><span class="ref"><a href="https://github.com/wolfSSL/osp/pull/340">#340</a></span></li><li><span>Added libacvp post-quantum coverage for ML-KEM, ML-DSA and SLH-DSA.</span><span class="ref"><a href="https://github.com/wolfSSL/osp/pull/351">#351</a></span></li><li><span>Added FIPS support for gRPC and support for socat, openldap and libssh2 on Debian bookworm.</span><span class="ref"><a href="https://github.com/wolfSSL/osp/pull/306">#306</a> <a href="https://github.com/wolfSSL/osp/pull/307">#307</a> <a href="https://github.com/wolfSSL/osp/pull/297">#297</a> <a href="https://github.com/wolfSSL/osp/pull/296">#296</a></span></li><li><span>Added a WOLFPROV_FORCE_FAIL stunnel patch so the suite can prove traffic goes through the provider.</span><span class="ref"><a href="https://github.com/wolfSSL/osp/pull/243">#243</a></span></li><li><span>Added ports for OpenSSH, OpenVPN, net-snmp, tcpdump, SSSD, ppp, libfido2, libtss2, OpenSC and liboauth2.</span><span class="ref"><a href="https://github.com/wolfSSL/osp/pull/249">#249</a> <a href="https://github.com/wolfSSL/osp/pull/244">#244</a> <a href="https://github.com/wolfSSL/osp/pull/273">#273</a> <a href="https://github.com/wolfSSL/osp/pull/254">#254</a> <a href="https://github.com/wolfSSL/osp/pull/260">#260</a> <a href="https://github.com/wolfSSL/osp/pull/265">#265</a> <a href="https://github.com/wolfSSL/osp/pull/263">#263</a> <a href="https://github.com/wolfSSL/osp/pull/262">#262</a> <a href="https://github.com/wolfSSL/osp/pull/261">#261</a> <a href="https://github.com/wolfSSL/osp/pull/269">#269</a> <a href="https://github.com/wolfSSL/osp/pull/259">#259</a> <a href="https://github.com/wolfSSL/osp/pull/247">#247</a></span></li></ul>
+    <ul class="pills"><li class="pill">wolfProvider</li><li class="pill">OpenSSL 3 providers</li><li class="pill">FIPS</li><li class="pill">hostap</li><li class="pill">stunnel</li><li class="pill">libacvp PQC</li></ul>
+  </section>
+
+  <section class="section">
+    <span class="num">03 / Design choices</span>
+    <h2>Force-fail as the proof of routing</h2>
+    <p>Passing tests are weak evidence. If crypto quietly falls back to stock OpenSSL, the tests still pass. So the harnesses use the WOLFPROV_FORCE_FAIL environment variable, which makes the provider fail on purpose. In the stunnel patch (#243) a correct run is the opposite of a normal one: the PR body expects 4 session resumption tests skipped and the rest failing (succeeded 0, failed 41, skipped 4). If anything passes, something bypassed the provider.</p>
+    <p>The FIPS ports also trade coverage for honesty. In the hostap patch (#357) I dropped the hwsim tests for MSCHAPv2, LEAP, EAP-MD5 and TKIP, because MD4, MD5 and DES are not FIPS approved and those tests would false-fail. In stunnel (#340) I added AES-256-CBC PKCS12, NIST-only curves and TLS 1.2 caps, and removed only the plugin classes that hit known wolfProvider FIPS gaps, not whole suites.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">04 / Debugging</span>
+    <h2>hostap was silently bypassing wolfProvider</h2>
+    <p>When I ran the FIPS hostap tests in non-replace-default mode, they did not fail at all, which was suspicious. Crypto looked fine, yet nothing proved it went through wolfCrypt.</p>
+    <p>The FIPS patch only redirected the lazy provider load in the TLS path. The PSK and SAE paths never call tls_init, so OpenSSL 3 kept using its stock default provider for them. I added a constructor in crypto_openssl.c that loads libwolfprov at process start with retain_fallbacks set to 0, so every path routes through the provider from the first call. Then I set WOLFPROV_FORCE_FAIL on wpa_supplicant: both modes dropped to 0 passing, which showed the routing was real.</p>
+    <pre class="diffblk"><code><span class="add">+#if OPENSSL_VERSION_NUMBER &gt;= 0x30000000L</span>
+<span class="add">+static void __attribute__((constructor)) openssl_load_wolfprov(void)</span>
+<span class="add">+{</span>
+<span class="add">+	/* Route all crypto through wolfProvider from process start; on success</span>
+<span class="add">+	 * retain_fallbacks=0 keeps the stock default provider inactive, and a</span>
+<span class="add">+	 * failed load leaves the fallback providers untouched. */</span>
+<span class="add">+	OSSL_PROVIDER_try_load(NULL, &quot;libwolfprov&quot;, 0);</span>
+<span class="add">+}</span>
+<span class="add">+#endif /* OpenSSL version &gt;= 3.0 */</span></code></pre>
+    <p class="ref-line">From <a href="https://github.com/wolfSSL/osp/pull/357">osp #357</a>.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">05 / Verification</span>
+    <h2>How each change was checked</h2>
+    <table class="evtable"><thead><tr><th>PR</th><th>Change</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/wolfSSL/osp/pull/357">#357</a></td><td>hostap hwsim on hostap_2_11, FIPS build</td><td>Replace-default 9/9 and non-replace-default 9/9 pass across ap_open, discovery, PSK, SAE, EAP-PSK, EAP-TLS, TTLS/GTC, PEAP/GTC, EAP-FAST/GTC. With per-process WOLFPROV_FORCE_FAIL on wpa_supplicant both drop to 0 pass.</td></tr><tr><td><a href="https://github.com/wolfSSL/osp/pull/340">#340</a></td><td>stunnel FIPS patch</td><td>PR body reports 14 pass, 0 fail on a FIPS replace-default stack.</td></tr><tr><td><a href="https://github.com/wolfSSL/osp/pull/243">#243</a></td><td>stunnel with WOLFPROV_FORCE_FAIL=1</td><td>Expected summary: succeeded 0, failed 41, skipped 4.</td></tr><tr><td><a href="https://github.com/wolfSSL/osp/pull/351">#351</a></td><td>libacvp v2.3.1 PQC tests</td><td>PR body states all eight wolfProvider CI matrix configurations pass, with normal and force-fail provider-routing tests.</td></tr></tbody></table>
+  </section>
+
+  <section class="section">
+    <span class="num">06 / Limits and next steps</span>
+    <h2>What is not covered</h2>
+    <p>The FIPS legs run a reduced test set by design: hwsim methods that need MD4, MD5 or DES are removed, and stunnel plugins that hit wolfProvider FIPS gaps are deleted rather than fixed. The hostap result is tied to the hostap_2_11 tag and one FIPS build. The ports are patch files pinned to specific upstream versions, so each new upstream release needs a rebase. Next I would add more applications to the force-fail check, so every port proves routing the same way.</p>
+  </section>
+
+  <section class="section">
+    <details class="prs rec cs-rec"><summary><b>All my merged pull requests</b> <span>30 in wolfSSL/osp</span></summary><ul class="prlist"><li data-t="fips tests"><a href="https://github.com/wolfSSL/osp/pull/357">#357</a><span>Load wolfProvider at process start and run hostap FIPS tests on approved algorithms only</span><time>2026-08</time></li><li data-t="fips pqc tests"><a href="https://github.com/wolfSSL/osp/pull/351">#351</a><span>Add libacvp PQC test coverage</span><time>2026-08</time></li><li data-t="fips tests"><a href="https://github.com/wolfSSL/osp/pull/340">#340</a><span>wolfProvider: 5.9.1 FIPS patches (krb5, hostap, stunnel, libssh2, curl)</span><time>2026-06</time></li><li data-t="fips tests"><a href="https://github.com/wolfSSL/osp/pull/306">#306</a><span>Add wolfProvider FIPS support for gRPC</span><time>2025-10</time></li><li data-t="tests"><a href="https://github.com/wolfSSL/osp/pull/307">#307</a><span>Add wolfProvider support for Socat tests</span><time>2025-10</time></li><li data-t="tests"><a href="https://github.com/wolfSSL/osp/pull/298">#298</a><span>Update libssh2 patch file name</span><time>2025-09</time></li><li data-t="build tests"><a href="https://github.com/wolfSSL/osp/pull/297">#297</a><span>Add openldap support for debian bookworm wolfProvider testing</span><time>2025-09</time></li><li data-t="build tests"><a href="https://github.com/wolfSSL/osp/pull/296">#296</a><span>Add libssh2 support for debian bookworm wolfProvider testing</span><time>2025-09</time></li><li data-t="tests"><a href="https://github.com/wolfSSL/osp/pull/285">#285</a><span>Add bind9 patch and remove kmod</span><time>2025-08</time></li><li data-t="tests"><a href="https://github.com/wolfSSL/osp/pull/282">#282</a><span>Add libcryptsetup support for wolfProvider</span><time>2025-08</time></li><li data-t="tests"><a href="https://github.com/wolfSSL/osp/pull/280">#280</a><span>Add curl patch for wolfProvider</span><time>2025-08</time></li><li data-t="tests"><a href="https://github.com/wolfSSL/osp/pull/278">#278</a><span>Add master openvpn patch</span><time>2025-07</time></li><li data-t="tests"><a href="https://github.com/wolfSSL/osp/pull/277">#277</a><span>Fix openvpn test in Jenkins</span><time>2025-07</time></li><li data-t="tests"><a href="https://github.com/wolfSSL/osp/pull/275">#275</a><span>Add wolfProvider testing support for kmod</span><time>2025-07</time></li><li data-t="tests"><a href="https://github.com/wolfSSL/osp/pull/268">#268</a><span>Add Support for libssh2 with wolfProvider</span><time>2025-07</time></li><li data-t="tests"><a href="https://github.com/wolfSSL/osp/pull/273">#273</a><span>Add openvpn testing support</span><time>2025-07</time></li><li data-t="tests trustzone"><a href="https://github.com/wolfSSL/osp/pull/269">#269</a><span>Add wolfProvider support for OpenSC</span><time>2025-07</time></li><li data-t="fips tests"><a href="https://github.com/wolfSSL/osp/pull/263">#263</a><span>Add ppp support with wolfProvider FIPS</span><time>2025-07</time></li><li data-t="fips tests"><a href="https://github.com/wolfSSL/osp/pull/262">#262</a><span>Add libfido2 support for FIPS wolfProvider</span><time>2025-07</time></li><li data-t="fips tests"><a href="https://github.com/wolfSSL/osp/pull/261">#261</a><span>Add libtss2 testing support with wolfProvider FIPS</span><time>2025-07</time></li><li data-t="fips tests"><a href="https://github.com/wolfSSL/osp/pull/260">#260</a><span>Add tcpdump testing support for wolfProvider FIPS</span><time>2025-07</time></li><li data-t="fips tests"><a href="https://github.com/wolfSSL/osp/pull/259">#259</a><span>Add support for liboauth2 FIPS with wolfProvider</span><time>2025-07</time></li><li data-t="tests"><a href="https://github.com/wolfSSL/osp/pull/265">#265</a><span>Add support for SSSD with wolfProvider</span><time>2025-07</time></li><li data-t="fips tests"><a href="https://github.com/wolfSSL/osp/pull/254">#254</a><span>Add net-snmp support with wolfProvider FIPS</span><time>2025-06</time></li><li data-t="fips tests"><a href="https://github.com/wolfSSL/osp/pull/249">#249</a><span>Add FIPS openssh testing support for wolfProvider</span><time>2025-06</time></li><li data-t="tests"><a href="https://github.com/wolfSSL/osp/pull/247">#247</a><span>Add support for liboauth2 test suite</span><time>2025-06</time></li><li data-t="tests"><a href="https://github.com/wolfSSL/osp/pull/244">#244</a><span>Add openssh V_9_9_P1 patch and newest Openssh V_10_0_P2</span><time>2025-05</time></li><li data-t="tests"><a href="https://github.com/wolfSSL/osp/pull/243">#243</a><span>wolfProvider support for `WOLFPROV_FORCE_FAIL=1` with Stunnel testing suite</span><time>2025-05</time></li><li data-t="bindings build tests"><a href="https://github.com/wolfSSL/osp/pull/211">#211</a><span>Updated wolfssl-python-3.8.14.patch cipher suite size can be 32 or 48</span><time>2024-11</time></li><li data-t="tests"><a href="https://github.com/wolfSSL/osp/pull/208">#208</a><span>changes for py assumption 32-&gt; 48 removed for failing pr #7771</span><time>2024-11</time></li></ul></details>
+  </section>
+
+  <p style="margin-top:44px"><a class="btn" href="ecosystem.html">all work</a> <a class="btn primary" href="https://github.com/wolfSSL/osp">view the repository</a></p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Aidan Garske · Sacramento, CA</span>
+    <span><a href="https://github.com/aidangarske">github</a> · <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> · <a href="../resume.html">Resume</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

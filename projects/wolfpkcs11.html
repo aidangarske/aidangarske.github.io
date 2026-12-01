@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>wolfPKCS11 · Aidan Garske</title>
+<meta name="description" content="Hardening work on wolfPKCS11, a PKCS#11 library built on wolfCrypt: key generation checks, login lockout, token store consistency, and zeroizing key material." />
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="dot"></span> aidan garske</a>
+    <nav class="nav">
+      <a href="../index.html#work">work</a>
+      <a href="../resume.html">Resume</a>
+      <a href="https://github.com/aidangarske">github</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap read case-head">
+  <p class="breadcrumb"><a href="../index.html">home</a> / <a href="ecosystem.html">all work</a> / wolfPKCS11</p>
+  <h1 style="margin-top:14px">wolfPKCS11</h1>
+  <p class="lead">wolfPKCS11 is a PKCS#11 library that implements its cryptographic algorithms with wolfSSL. Most of my pull requests there harden the library against bad input and bad state: key generation and unwrap checks, sign and verify length handling, login lockout, token storage, and clearing key material that sits in transient buffers.</p>
+  <div class="case-meta">
+    <span>Role: contributor</span>
+    <span>C, PKCS#11, wolfCrypt, TPM-backed token store</span>
+    <a href="https://github.com/wolfSSL/wolfPKCS11">wolfSSL/wolfPKCS11</a>
+    <a href="https://github.com/wolfSSL/wolfPKCS11/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">my pull requests</a>
+  </div>
+
+  <section class="section">
+    <span class="num">01 / Problem and boundary</span>
+    <h2>What the library does and what I changed</h2>
+    <p>A PKCS#11 module has to behave correctly when a caller sends malformed templates, oversized lengths, or concurrent logins, because the caller is not trusted. It also keeps keys on disk, optionally in a TPM, so a failed write or a partial decode can leave the token in a bad state. The library design and most of the code belong to the wolfPKCS11 maintainers. My part is the hardening series: PRs that fix specific findings from internal static analysis and security review, each with a regression test, plus a negative testing PR, an X.509 find-by-type fix, and a change that lets embedded users set a default wolfCrypt device ID.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 / What I built</span>
+    <h2>My pull requests that matter most</h2>
+    <ul class="clean"><li><span>Made login lockout race-safe and fixed lockout reporting and the C_SetPIN lockout path.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/227">#227</a></span></li><li><span>Made token store failures visible and kept stored state consistent when a write fails.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/232">#232</a></span></li><li><span>Bound stored object policy (class, key type, flags) to the encrypted key data, and validated stored records on load.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/229">#229</a> <a href="https://github.com/wolfSSL/wolfPKCS11/pull/228">#228</a></span></li><li><span>Fixed digest, sign and verify length handling, including lengths that do not fit in 32 bits.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/241">#241</a> <a href="https://github.com/wolfSSL/wolfPKCS11/pull/239">#239</a></span></li><li><span>Zeroized transient MAC, AES and RNG buffers and released session operation state on replace, error and cancel.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/242">#242</a> <a href="https://github.com/wolfSSL/wolfPKCS11/pull/230">#230</a></span></li><li><span>Added WOLFPKCS11_DEFAULT_DEVID and software PIN hashing for embedded builds that route crypto through a wolfCrypt device.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/307">#307</a></span></li></ul>
+    <ul class="pills"><li class="pill">PKCS#11</li><li class="pill">wolfCrypt</li><li class="pill">concurrency</li><li class="pill">key zeroization</li><li class="pill">TPM</li><li class="pill">negative testing</li></ul>
+  </section>
+
+  <section class="section">
+    <span class="num">03 / Design choices</span>
+    <h2>Reserving a login attempt before hashing the PIN</h2>
+    <p>The PIN check hashes the PIN outside the slot lock, because the hash is slow and holding the lock would block every other call on the slot. That choice is what makes lockout hard. Several threads can all read a failure count below the limit, all start hashing, and all be allowed to try.</p>
+    <p>In PR 227 I split the check into a reserve step and a done step. The reserve step runs under the slot lock and counts attempts already in flight together with recorded failures. If failures plus in-flight checks reach the limit, the next guess is refused before it hashes anything. The done step takes the lock again, drops the in-flight count, and records the result without pushing the failure count past the limit. The tradeoff is two short lock sections per login instead of one, in exchange for a hard cap on racing guesses.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">04 / Debugging</span>
+    <h2>Racing PIN guesses could exceed the lockout limit</h2>
+    <p>The old lockout code tested the failure counter with == against the maximum, once before the PIN was hashed and once after a failure. Since the hash runs with no lock held, concurrent guesses could all pass the first test, and the counter could then step past the limit, after which the == test never matched again. C_GetTokenInfo had the same == test when reporting the PIN as locked. The SO branch of C_SetPIN also called the plain PIN check, so failed old-PIN attempts there never counted toward lockout.</p>
+    <p>The fix reserves attempts under the lock as described above, compares with &gt;= everywhere, stops counting at the limit, and routes both SO and user C_SetPIN through the lockout check. The PR added tests for concurrent failures, in-flight guesses, and lockout through C_SetPIN, using a debug-only hook that runs before the PIN is hashed so the race can be forced.</p>
+    <pre class="diffblk"><code><span class="add">+static int wp11_PinCheckReserve(int* failed, int* inFlight, time_t last,</span>
+<span class="add">+                                time_t timeout, int max, time_t now)</span>
+<span class="add">+{</span>
+<span class="add">+    int ret = 0;</span>
+<span class="add">+</span>
+<span class="add">+    if (*failed &gt;= max) {</span>
+<span class="add">+        if (last + timeout &lt; now)</span>
+<span class="add">+            *failed = 0;</span>
+<span class="add">+        else</span>
+<span class="add">+            ret = PIN_INVALID_E;</span>
+<span class="add">+    }</span>
+<span class="add">+    if (ret == 0 &amp;&amp; *failed + *inFlight &gt;= max)</span>
+<span class="add">+        ret = PIN_INVALID_E;</span>
+<span class="add">+    if (ret == 0)</span>
+<span class="add">+        (*inFlight)++;</span>
+<span class="add">+</span>
+<span class="add">+    return ret;</span>
+<span class="add">+}</span>
+<span class="add">+</span></code></pre>
+    <p class="ref-line">From <a href="https://github.com/wolfSSL/wolfPKCS11/pull/227">wolfPKCS11 #227</a>.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">05 / Verification</span>
+    <h2>How each change was checked</h2>
+    <table class="evtable"><thead><tr><th>PR</th><th>Change</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/wolfSSL/wolfPKCS11/pull/227">#227</a></td><td>Lockout reservation and C_SetPIN lockout</td><td>New tests named lockout_after_concurrent_failures, guess_in_flight_caps_attempts and set_pin_lockout in login_pin_state_test.c, using a debug hook that runs before PIN hashing to force the race.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfPKCS11/pull/241">#241</a></td><td>Digest, sign and verify length handling</td><td>New digest_length_test.c and sign_verify_mac_test.c cover oversized lengths, buffer-too-small output lengths and zero-length digest input.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfPKCS11/pull/229">#229</a></td><td>Object policy bound to encrypted key data</td><td>New object_policy_integrity_test.c; records in the older format still load and are re-encrypted on the next store or logout.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfPKCS11/pull/307">#307</a></td><td>Default device ID and software PIN hashing</td><td>New default_devid_pin_kdf_test run by CI with WOLFPKCS11_DEFAULT_DEVID_REQUIRED=1, a default_devid_guard_test.sh script, and three CI jobs including one on wolfSSL v5.8.2-stable.</td></tr></tbody></table>
+  </section>
+
+  <section class="section">
+    <span class="num">06 / Limits and next steps</span>
+    <h2>Limits</h2>
+    <p>The lockout fix covers the two PIN types in one slot lock, not a global limit across slots. The device ID support requires device callbacks to finish synchronously, and a callback that returns WC_PENDING_E fails the operation. Software PIN hashing also fails the build on wolfSSL older than 5.7.4 when crypto callbacks are on. Several of these PRs were stacked, so their diffs include earlier work.</p>
+  </section>
+
+  <section class="section">
+    <details class="prs rec cs-rec"><summary><b>All my merged pull requests</b> <span>28 in wolfSSL/wolfPKCS11</span></summary><ul class="prlist"><li data-t=""><a href="https://github.com/wolfSSL/wolfPKCS11/pull/307">#307</a><span>Support a default wolfCrypt device ID and software PIN hashing</span><time>2026-11</time></li><li data-t="security"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/263">#263</a><span>Fix object class, key type and store name checks from Fenrir findings</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfPKCS11/pull/236">#236</a><span>Make key material and certificate values fixed after creation</span><time>2026-10</time></li><li data-t="security"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/234">#234</a><span>Validate KDF and TLS derive parameters and derived key state</span><time>2026-10</time></li><li data-t="docs"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/231">#231</a><span>Fix info field padding, mechanism flags and API docs</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfPKCS11/pull/229">#229</a><span>Bind stored object policy to the encrypted key data</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfPKCS11/pull/240">#240</a><span>Fix sign, verify and MAC parameter checks</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfPKCS11/pull/237">#237</a><span>Require key and certificate values at create and fix attribute getters</span><time>2026-10</time></li><li data-t="security"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/235">#235</a><span>Validate attribute templates before changing objects</span><time>2026-10</time></li><li data-t="security"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/228">#228</a><span>Validate stored object records and scrub key buffers on errors</span><time>2026-10</time></li><li data-t="tpm"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/244">#244</a><span>Stage TPM store records in memory until commit</span><time>2026-10</time></li><li data-t="security"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/242">#242</a><span>Zeroize transient MAC, AES and RNG buffers</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfPKCS11/pull/241">#241</a><span>Fix digest, sign and verify length handling</span><time>2026-10</time></li><li data-t="security"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/239">#239</a><span>Reject AES encrypt and decrypt lengths that do not fit in 32 bits</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfPKCS11/pull/238">#238</a><span>Fix AES and OAEP parameter checks and output lengths</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfPKCS11/pull/233">#233</a><span>Tighten ECDH derive input checks and derived key state</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfPKCS11/pull/232">#232</a><span>Report token store failures and keep stored state consistent</span><time>2026-10</time></li><li data-t="build"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/230">#230</a><span>Release session operation state on replace, error and cancel</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfPKCS11/pull/243">#243</a><span>Tighten unwrap, key pair generation and encapsulation checks</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfPKCS11/pull/227">#227</a><span>Fix login lockout, logout and PIN cache state handling</span><time>2026-10</time></li><li data-t="tpm"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/246">#246</a><span>Forward declare WP11_Object_WrapTpmKey for the no-store TPM build</span><time>2026-10</time></li><li data-t="security"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/216">#216</a><span>Reject templates whose class or key type contradicts the key generation mechanism</span><time>2026-10</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfPKCS11/pull/215">#215</a><span>Fix data object copy and partial update attribute handling</span><time>2026-09</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfPKCS11/pull/214">#214</a><span>Reserve the NSS email length prefix in object store sizing</span><time>2026-09</time></li><li data-t="security"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/213">#213</a><span>Assign a token-owned unique id to every object and harden object find</span><time>2026-09</time></li><li data-t="security tests"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/179">#179</a><span>Add Negative testing and Validation for wolfPKCS11</span><time>2026-05</time></li><li data-t="security tests"><a href="https://github.com/wolfSSL/wolfPKCS11/pull/177">#177</a><span>Fenrir wolfPKCS11 Findings and Test Additions</span><time>2026-04</time></li><li data-t=""><a href="https://github.com/wolfSSL/wolfPKCS11/pull/77">#77</a><span>Fix `C_FindObjects` API Failure to Locate X.509 Certificate by Type</span><time>2025-05</time></li></ul></details>
+  </section>
+
+  <p style="margin-top:44px"><a class="btn" href="ecosystem.html">all work</a> <a class="btn primary" href="https://github.com/wolfSSL/wolfPKCS11">view the repository</a></p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Aidan Garske · Sacramento, CA</span>
+    <span><a href="https://github.com/aidangarske">github</a> · <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> · <a href="../resume.html">Resume</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
