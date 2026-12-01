@@ -393,11 +393,7 @@ details.rec summary span { font-family: var(--mono); font-size: 0.72rem; color: 
 table.evtable.ba td:first-child { white-space: normal; color: var(--text); }
 .wcard-deep { align-self: flex-start; font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: #071013; background: var(--glow); padding: 2px 7px; border-radius: 999px; margin-bottom: 8px; }
 .brand .avatar-sm { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 0 12px var(--accent-glow); }
-#fx-field { position: fixed !important; inset: 0; z-index: 0 !important; pointer-events: none; }
-.fx body::before { display: none; }
-.fx .band { background-color: transparent; background-image: none; }
-.fx .hero { background-color: transparent; background-image: none; }
-.fx .hero::before { transform: translate3d(calc(var(--px, 0) * 40px), calc(var(--py, 0) * 30px), 0); transition: transform .5s cubic-bezier(.2,.7,.2,1); }
-.fx .hero-xl .l1, .fx .hero-xl .l2 { transition: transform .35s cubic-bezier(.2,.7,.2,1); will-change: transform; }
-.fx .hero-xl .l1 { transform: translate3d(calc(var(--px, 0) * -10px), calc(var(--py, 0) * -6px), 0); }
-.fx .hero-xl .l2 { transform: translate3d(calc(var(--px, 0) * -20px), calc(var(--py, 0) * -10px), 0); }
+.hero .fx-field { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.hero.fx-on { background-image: none; }
+.hero.fx-on::before { transform: translate3d(calc(var(--px, 0) * 14px), calc(var(--py, 0) * 10px), 0); transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+.hero.fx-on .hero-xl .l2 { transform: translate3d(calc(var(--px, 0) * -4px), calc(var(--py, 0) * -3px), 0); transition: transform .6s cubic-bezier(.2,.7,.2,1); }

@@ -1,25 +1,24 @@
 (function () {
-  if (!window.matchMedia || !matchMedia("(pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  var doc = document.documentElement;
+  var hero = document.querySelector(".hero");
+  if (!hero || !window.matchMedia || !matchMedia("(pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   var cv = document.createElement("canvas");
-  cv.id = "fx-field";
+  cv.className = "fx-field";
   cv.setAttribute("aria-hidden", "true");
   var ctx = cv.getContext("2d");
   if (!ctx) return;
-  document.body.insertBefore(cv, document.body.firstChild);
-  doc.classList.add("fx");
+  hero.insertBefore(cv, hero.firstChild);
+  hero.classList.add("fx-on");
 
-  var GAP = 30, R = 130, PUSH = 22;
-  var w = 0, h = 0, dpr = 1, cols = 0, rows = 0, ox, oy;
-  var mx = -9999, my = -9999, active = false, raf = 0;
+  var GAP = 30, R = 90, PUSH = 9;
+  var w = 0, h = 0, cols = 0, rows = 0, ox, oy;
+  var mx = -9999, my = -9999, inside = false, raf = 0;
 
   function size() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = innerWidth; h = innerHeight;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = hero.clientWidth; h = hero.clientHeight;
     cv.width = w * dpr; cv.height = h * dpr;
-    cv.style.width = w + "px"; cv.style.height = h + "px";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cols = Math.ceil(w / GAP) + 1; rows = Math.ceil(h / GAP) + 1;
+    cols = Math.ceil(w / GAP); rows = Math.ceil(h / GAP);
     ox = new Float32Array(cols * rows); oy = new Float32Array(cols * rows);
     kick();
   }
@@ -35,40 +34,29 @@
         var tx = 0, ty = 0, near = 0;
         if (d < R && d > 0.01) {
           near = 1 - d / R;
-          var f = near * near * PUSH;
-          tx = dx / d * f; ty = dy / d * f;
+          tx = dx / d * near * PUSH; ty = dy / d * near * PUSH;
         }
-        ox[i] += (tx - ox[i]) * 0.16; oy[i] += (ty - oy[i]) * 0.16;
+        ox[i] += (tx - ox[i]) * 0.12; oy[i] += (ty - oy[i]) * 0.12;
         if (Math.abs(tx - ox[i]) > 0.05 || Math.abs(ty - oy[i]) > 0.05) moving = true;
-        var x = bx + ox[i], y = by + oy[i];
-        if (near > 0.02) {
-          var t = Math.min(1, near * 1.4), mixr = bx / w;
-          ctx.fillStyle = "rgba(" + Math.round(232 - 156 * mixr) + "," + Math.round(97 + 103 * mixr) + "," + Math.round(58 + 172 * mixr) + "," + (0.2 + 0.75 * t).toFixed(3) + ")";
-          ctx.beginPath(); ctx.arc(x, y, 1.1 + 1.3 * t, 0, 6.2832); ctx.fill();
-        } else {
-          ctx.fillStyle = "rgba(237,241,238,0.06)";
-          ctx.fillRect(x - 1, y - 1, 2, 2);
-        }
+        ctx.fillStyle = near > 0 ? "rgba(76,200,230," + (0.06 + 0.34 * near).toFixed(3) + ")" : "rgba(255,255,255,0.05)";
+        ctx.beginPath(); ctx.arc(bx + ox[i], by + oy[i], 1, 0, 6.2832); ctx.fill();
       }
     }
-    if (moving || active) kick();
+    if (moving || inside) kick();
   }
 
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
 
-  var hero = document.querySelector(".hero");
-  addEventListener("mousemove", function (e) {
-    mx = e.clientX; my = e.clientY; active = true; kick();
-    if (hero) {
-      var b = hero.getBoundingClientRect();
-      if (e.clientY < b.bottom) {
-        hero.style.setProperty("--px", ((e.clientX - b.left) / b.width * 2 - 1).toFixed(3));
-        hero.style.setProperty("--py", ((e.clientY - b.top) / b.height * 2 - 1).toFixed(3));
-      }
-    }
+  hero.addEventListener("mousemove", function (e) {
+    var b = hero.getBoundingClientRect();
+    mx = e.clientX - b.left; my = e.clientY - b.top; inside = true; kick();
+    hero.style.setProperty("--px", (mx / b.width * 2 - 1).toFixed(3));
+    hero.style.setProperty("--py", (my / b.height * 2 - 1).toFixed(3));
   }, { passive: true });
-  document.addEventListener("mouseleave", function () { mx = my = -9999; active = false; kick(); });
-  addEventListener("blur", function () { active = false; });
+  hero.addEventListener("mouseleave", function () {
+    mx = my = -9999; inside = false; kick();
+    hero.style.setProperty("--px", "0"); hero.style.setProperty("--py", "0");
+  });
   addEventListener("resize", size);
   size();
 })();
