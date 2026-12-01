@@ -398,7 +398,3 @@ table.evtable.ba td:first-child { white-space: normal; color: var(--text); }
 .hero.fx-on::before { transform: translate3d(calc(var(--px, 0) * 14px), calc(var(--py, 0) * 10px), 0); transition: transform .8s cubic-bezier(.2,.7,.2,1); }
 main > .hero { margin-top: -58px; }
 main > .hero .hero-inner { padding-top: 90px; }
-#fx-bg { position: fixed !important; inset: 0; width: 100vw; height: 100vh; z-index: 0 !important; pointer-events: none; }
-.fx body::before { display: none; }
-.fx .band { background-color: transparent; background-image: none; }
-@media print { #fx-bg, .fx-field { display: none !important; } }
