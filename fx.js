@@ -9,7 +9,7 @@
   hero.insertBefore(cv, hero.firstChild);
   hero.classList.add("fx-on");
 
-  var GAP = 30, R = 90, PUSH = 9;
+  var GAP = 30, R = 115, PUSH = 14;
   var w = 0, h = 0, cols = 0, rows = 0, ox, oy;
   var mx = -9999, my = -9999, inside = false, raf = 0;
 
@@ -38,8 +38,8 @@
         }
         ox[i] += (tx - ox[i]) * 0.12; oy[i] += (ty - oy[i]) * 0.12;
         if (Math.abs(tx - ox[i]) > 0.05 || Math.abs(ty - oy[i]) > 0.05) moving = true;
-        ctx.fillStyle = near > 0 ? "rgba(76,200,230," + (0.06 + 0.34 * near).toFixed(3) + ")" : "rgba(255,255,255,0.05)";
-        ctx.beginPath(); ctx.arc(bx + ox[i], by + oy[i], 1, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = near > 0 ? "rgba(76,200,230," + (0.08 + 0.55 * near).toFixed(3) + ")" : "rgba(255,255,255,0.05)";
+        ctx.beginPath(); ctx.arc(bx + ox[i], by + oy[i], 1 + 0.7 * near, 0, 6.2832); ctx.fill();
       }
     }
     if (moving || inside) kick();
