@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>wolfBoot · Aidan Garske</title>
-<meta name="description" content="Board ports, TrustZone hardening and power-cut fixes I contributed to wolfBoot, wolfSSL&#x27;s secure bootloader for microcontrollers." />
+<meta name="description" content="Case study of my wolfBoot work: new board ports, TrustZone hardening, and power cut fixes in the shared update code." />
 <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -27,61 +27,41 @@
 <main class="wrap read case-head">
   <p class="breadcrumb"><a href="../index.html">home</a> / <a href="ecosystem.html">all work</a> / wolfBoot</p>
   <h1 style="margin-top:14px">wolfBoot</h1>
-  <p class="lead">wolfBoot is a portable, OS-agnostic secure bootloader for microcontrollers. It authenticates firmware and handles firmware updates. Most bring up new boards, harden TrustZone isolation, or fix update and rollback behavior around power loss.</p>
+  <p class="lead">wolfBoot is a secure bootloader for microcontrollers. I added ports for several boards, hardened TrustZone isolation on the LPC55S69, and fixed power cut bugs in the shared update code.</p>
   <div class="case-meta">
     <span>Role: contributor</span>
-    <span>C, Cortex-M TrustZone-M, secure boot, ML-DSA, ECC, RSA</span>
+    <span>C, TrustZone-M, secure boot, ML-DSA</span>
     <a href="https://github.com/wolfSSL/wolfBoot">wolfSSL/wolfBoot</a>
-    <a href="https://github.com/wolfSSL/wolfBoot/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">my pull requests</a>
   </div>
 
   <section class="section">
-    <span class="num">01 / Problem and boundary</span>
-    <h2>What wolfBoot is and what I did</h2>
-    <p>A bootloader has to verify a signed image, swap it into place, and recover if power drops at any point, on parts with very different flash controllers and security hardware. wolfBoot and its core update design belong to the wolfSSL maintainers. My part is what my merged PRs did: ports to STM32N6, NXP FRDM-RW612, NXP i.MX RT700, nRF54LM20 and PSoC 6; the TrustZone work on LPC55S69; a TrustZone wolfHSM engine for STM32H5; and fixes to the shared update code that those ports exposed.</p>
+    <span class="num">01 / What I built</span>
+    <h2>Main changes</h2>
+    <ul class="clean"><li><span>Added the STM32N6 port with a Cortex-M55 build, XSPI2 flash and a flash script.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfBoot/pull/720">#720</a></span></li><li><span>Added the NXP FRDM-RW612 port with TrustZone and ML-DSA, and ran NXP HAL tests on the real SDK headers.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfBoot/pull/926">#926</a></span></li><li><span>Added NXP i.MX RT700 support with a RAM-resident XSPI0 flash driver.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfBoot/pull/908">#908</a></span></li><li><span>Hardened LPC55S69 TrustZone isolation so the non-secure app reaches only what it needs.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfBoot/pull/950">#950</a></span></li><li><span>Brought PSoC 6 to parity and fixed two power cut bugs in shared update code.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfBoot/pull/975">#975</a></span></li></ul>
   </section>
 
   <section class="section">
-    <span class="num">02 / What I built</span>
-    <h2>My pull requests that matter most</h2>
-    <ul class="clean"><li><span>Added the STM32N6 port (NUCLEO-N657X0-Q) with a Cortex-M55 build, a 600 MHz clock tree, XSPI2 flash, a reset path that reloads the stack pointer, a flash script and docs.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfBoot/pull/720">#720</a></span></li><li><span>Added the NXP FRDM-RW612 port with TrustZone and ML-DSA, and moved all NXP HAL unit tests onto NXP&#x27;s real MCUXpresso SDK headers instead of hand-written stubs.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfBoot/pull/926">#926</a></span></li><li><span>Added NXP i.MX RT700 support with a RAM-resident XSPI0 flash driver and locked flash protection descriptors before handing off to the application.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfBoot/pull/908">#908</a></span></li><li><span>Hardened LPC55S69 TrustZone isolation so the non-secure app only reaches the memory and peripherals it needs, with unit tests, emulator CI and docs.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfBoot/pull/950">#950</a></span></li><li><span>Brought PSoC 6 to parity and fixed two core power cut bugs in the update and FLAGS_HOME code that affect every target.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfBoot/pull/975">#975</a></span></li><li><span>Added a wolfHSM TrustZone engine for STM32H5 that keeps keys in the secure world.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfBoot/pull/769">#769</a></span></li></ul>
-    <ul class="pills"><li class="pill">Secure boot</li><li class="pill">TrustZone-M</li><li class="pill">Power-fail safety</li><li class="pill">Board bring-up</li><li class="pill">ML-DSA</li><li class="pill">Unit tests on real SDKs</li></ul>
+    <span class="num">02 / Design</span>
+    <h2>One design choice</h2>
+    <p>Rollback used to be decided before the swap by comparing BOOT and UPDATE versions. After a power cut, a resumed swap read half swapped headers. I moved the decision to after the swap, when UPDATE holds the image that was in BOOT, and the final erase writes SUCCESS directly.</p>
   </section>
 
   <section class="section">
-    <span class="num">03 / Design choices</span>
-    <h2>Keeping a rollback safe across a power cut</h2>
-    <p>The PSoC 6 port uses write-once flash and FLAGS_HOME, which put the update flags in the BOOT trailer. That layout exposed two problems in code shared by every target, so I fixed them in the same PR (975) as separate commits.</p>
-    <p>The first was the rollback decision. wolfBoot_update() chose rollback by comparing the BOOT and UPDATE versions before the swap. After a power cut, a resumed swap read half swapped headers. The restored image ended up in TESTING. I moved the decision to after the swap, when UPDATE holds the image that was in BOOT. The final erase now writes SUCCESS directly after a rollback. ALLOW_DOWNGRADE and DELTA_UPDATES keep the old behavior, and EXT_ENCRYPTED keeps the pre-swap comparison. The second fix made the FLAGS_HOME final swap resumable. wolfBoot_swap_and_final_erase() erased the shared trailer, FINAL_FLAGS included, before writing TESTING. wolfBoot_flags_home_reset_boot() now clears only the BOOT magic and state and keeps FINAL_FLAGS. Each rewrite writes the spare sector before erasing the old copy.</p>
+    <span class="num">03 / Debugging</span>
+    <h2>A bug I fixed</h2>
+    <p>On PSoC 6, update images read from QSPI flash sometimes failed their hash. The SMIF clock came from CLK_PATH0, the FLL, which wolfBoot never configures and which was left unlocked after programming. I sourced it from the PLL divided by 8. Under CPU load the update test failed 3 of 4 runs before and passed every run after. (<a href="https://github.com/wolfSSL/wolfBoot/pull/975">#975</a>)</p>
   </section>
 
   <section class="section">
-    <span class="num">04 / Debugging</span>
-    <h2>A QSPI clock that depended on the last loader</h2>
-    <p>On PSoC 6, a correct update image sometimes failed its hash after being read from external QSPI flash. Cy_SMIF_MemRead() returned CY_SMIF_CMD_FIFO_FULL, and SFDP init needed up to four 500 ms retries. It was worse under host CPU load.</p>
-    <p>hal_ext_flash_init() fed the SMIF clock CLK_HF2 from CLK_PATH0 divided by 4. wolfBoot never configures that path. CLK_PATH0 is the FLL, left as the last loader set it. After pyOCD programming it was enabled but unlocked (CLK_FLL_STATUS 0x6), so the SMIF clock switched between the FLL and the 8 MHz IMO. wolfBoot only sets up the PLL on CLK_PATH1, so I sourced CLK_HF2 from the PLL divided by 8, which is 12.5 MHz, the rate the locked FLL gave. QSPI timing is unchanged. The unit-psoc6-qspi test checks the source and the divider, and reverting either fails it. Under host CPU load the QSPI update test failed 3 of 4 runs before the fix and passed every run after, with SFDP succeeding first time.</p>
-    <pre class="diffblk"><code><span class="del">-    /* Step 2: Enable SMIF HF clock (CLK_HF2) sourced from CLK_PATH0 */</span>
-<span class="add">+    /* Step 2: Enable SMIF HF clock (CLK_HF2) from the PLL, 100 MHz / 8. The</span>
-<span class="add">+     * FLL on CLK_PATH0 keeps whatever the last loader left, even unlocked. */</span>
-     (void)Cy_SysClk_ClkHfSetSource(CY_SYSCLK_CLKHF_IN_CLKPATH2,
-<span class="del">-                                   CY_SYSCLK_CLKHF_IN_CLKPATH0);</span>
-<span class="add">+                                   CY_SYSCLK_CLKHF_IN_CLKPATH1);</span>
-     (void)Cy_SysClk_ClkHfSetDivider(CY_SYSCLK_CLKHF_IN_CLKPATH2,
-                                     CY_SMIF_SYSCLK_HFCLK_DIVIDER);
-     (void)Cy_SysClk_ClkHfEnable(CY_SYSCLK_CLKHF_IN_CLKPATH2);</code></pre>
-    <p class="ref-line">From <a href="https://github.com/wolfSSL/wolfBoot/pull/975">wolfBoot #975</a>.</p>
+    <span class="num">04 / Verification</span>
+    <h2>How it was checked</h2>
+    <table class="evtable"><thead><tr><th>PR</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/wolfSSL/wolfBoot/pull/975">#975</a></td><td>Before the fix, 6918 of 7272 rollback cut points failed in the default layout.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfBoot/pull/926">#926</a></td><td>unit-rw612-flash 14/14, unit-rw612-tz 12/12, unit-flash-write-mcxa 6/6 against the fetched SDK.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfBoot/pull/950">#950</a></td><td>13 secure addresses fault from the non-secure app; benchmark config 31/31.</td></tr></tbody></table>
   </section>
 
   <section class="section">
-    <span class="num">05 / Verification</span>
-    <h2>How each change was checked</h2>
-    <table class="evtable"><thead><tr><th>PR</th><th>Change</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/wolfSSL/wolfBoot/pull/975">#975</a></td><td>Rollback and FLAGS_HOME power cut fixes</td><td>New power-cut sweeps of update, confirm and rollback. Before the fix, 6918 of 7272 rollback cut points failed in the default layout and 8718 of 9240 in write-once internal flash.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfBoot/pull/926">#926</a></td><td>NXP HAL tests on the real SDK</td><td>Unit tests against the fetched SDK: unit-rw612-flash 14/14, unit-rw612-tz 12/12, unit-flash-write-mcxa 6/6. Boards tested on an FRDM-RW612 with ECC256, ECC384, RSA-4096 and ML-DSA-44/65/87.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfBoot/pull/950">#950</a></td><td>LPC55S69 TrustZone isolation</td><td>On LPCXpresso55S69, 13 secure addresses fault from the non-secure app while SRAM2, FLEXCOMM0 and GPIO read. Benchmark config 31/31. New unit-lpc55s69-flash, -tz, -uart and -puf tests.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfBoot/pull/720">#720</a></td><td>STM32N6 port</td><td>Cold boot from QSPI NOR, and a pending v2 update completes the swap, boots v2 and moves from TESTING to SUCCESS.</td></tr></tbody></table>
-  </section>
-
-  <section class="section">
-    <span class="num">06 / Limits and next steps</span>
-    <h2>Limits and what is next</h2>
-    <p>The rollback fix does not change CUSTOM_PARTITION_TRAILER, which keeps its recorded direction, or EXT_ENCRYPTED, which keeps the pre-swap comparison. ALLOW_DOWNGRADE and DELTA_UPDATES keep TESTING for a cut during the final erase. PSoC 6 needs NO_MPU=1 because the ROM flash NMI locked up under the wolfBoot MPU. The STM32N6 port is validated by cold boot on one board and one flash part. Later PRs added secure application handoff configs for STM32L5 and MCXN947, which I would keep extending.</p>
+    <span class="num">05 / Limits</span>
+    <h2>What is not done yet</h2>
+    <p>The STM32N6 port is validated by cold boot on one board and one flash part. PSoC 6 needs NO_MPU=1 because of a ROM flash NMI lockup.</p>
   </section>
 
   <section class="section">

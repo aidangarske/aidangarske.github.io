@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>wolfSSL · Aidan Garske</title>
-<meta name="description" content="Contributor to wolfSSL: Agilex 5 SDM crypto offload, heap-free X.509 verification, tiny TLS 1.3 profiles, and security fixes." />
+<meta name="description" content="Ports, footprint profiles and security fixes I contributed to wolfSSL, including Agilex 5 crypto offload and heap-free X.509." />
 <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -27,73 +27,41 @@
 <main class="wrap read case-head">
   <p class="breadcrumb"><a href="../index.html">home</a> / <a href="ecosystem.html">all work</a> / wolfSSL</p>
   <h1 style="margin-top:14px">wolfSSL</h1>
-  <p class="lead">wolfSSL is an embedded TLS library and crypto engine written in C. I contribute ports, footprint profiles and security fixes. My largest merged pieces are the Altera Agilex 5 SDM crypto offload port, heap-free X.509 certificate verification, and the tiny TLS 1.3 build profiles. I also fix security bugs, such as the sniffer and EVP ARIA GCM fixes below.</p>
+  <p class="lead">wolfSSL is an embedded TLS library and crypto engine in C. I contribute ports, footprint profiles and security fixes, including the Agilex 5 crypto offload and heap-free X.509.</p>
   <div class="case-meta">
     <span>Role: contributor</span>
-    <span>C, TLS 1.3, X.509, wolfCrypt, crypto callbacks, Autotools, CMake</span>
+    <span>C, TLS 1.3, X.509, wolfCrypt</span>
     <a href="https://github.com/wolfSSL/wolfssl">wolfSSL/wolfssl</a>
-    <a href="https://github.com/wolfSSL/wolfssl/pulls?q=is%3Apr+author%3Aaidangarske+is%3Amerged">my pull requests</a>
   </div>
 
   <section class="section">
-    <span class="num">01 / Problem and boundary</span>
-    <h2>What is mine in wolfSSL</h2>
-    <p>wolfSSL runs on everything from microcontrollers to servers, so the same code has to build with or without a heap, a filesystem, or hardware crypto. That makes each change non-trivial: it has to leave the default build alone and still work in stripped configurations. wolfSSL and wolfCrypt are maintained by the wolfSSL team. My part is what my merged pull requests did: the ports, profiles, tests and fixes listed here. I also built out the wolfCrypt C# wrapper: my commits in PR 3166, which my colleague David Garske opened, added RNG, ECC with ECIES and ECDHE, RSA, Ed25519 and Curve25519, AES-GCM and hashing, plus the CI job that builds it.</p>
+    <span class="num">01 / What I built</span>
+    <h2>Main changes</h2>
+    <ul class="clean"><li><span>Added a wolfCrypt port offloading RNG, SHA-256, AES, ECC and HMAC verification to the Agilex 5 Secure Device Manager.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssl/pull/11042">#11042</a></span></li><li><span>Made X.509 parsing work with no heap under WOLFSSL_NO_MALLOC, so embedded builds validate chains without dynamic memory.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssl/pull/10821">#10821</a></span></li><li><span>Added the --enable-tinytls13 TLS 1.3 only footprint profile with PSK and certificate variants.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssl/pull/10751">#10751</a></span></li><li><span>Built out the wolfCrypt C# wrapper: RNG, ECC, RSA, Ed25519, Curve25519, AES-GCM, hashing and its CI.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssl/pull/3166">#3166</a></span></li><li><span>Fixed sniffer and EVP ARIA GCM security bugs, plus others across PKCS#11, PKCS#7 and ASN.1.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssl/pull/11589">#11589</a> <a href="https://github.com/wolfSSL/wolfssl/pull/11594">#11594</a></span></li></ul>
   </section>
 
   <section class="section">
-    <span class="num">02 / What I built</span>
-    <h2>My pull requests that matter most</h2>
-    <ul class="clean"><li><span>Added a wolfCrypt port that offloads RNG, SHA-256, AES, ECC and HMAC verification to the Agilex 5 Secure Device Manager through libfcs, with ECC private keys that stay inside the device.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssl/pull/11042">#11042</a></span></li><li><span>Made X.509 parsing work with no heap under WOLFSSL_NO_MALLOC, so embedded builds can validate certificate chains without dynamic memory.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssl/pull/10821">#10821</a></span></li><li><span>Added the --enable-tinytls13 TLS 1.3-only footprint profile with PSK and certificate variants and optional adders.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssl/pull/10751">#10751</a></span></li><li><span>Added the WOLFSSL_X509_TINY and WOLFSSL_X509_VERIFY_ONLY profiles that strip optional certificate extension decoding.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssl/pull/10823">#10823</a></span></li><li><span>Fixed security review findings across the sniffer, EVP ARIA GCM, PKCS#11, PKCS#7 and ASN.1 code.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssl/pull/11589">#11589</a> <a href="https://github.com/wolfSSL/wolfssl/pull/11594">#11594</a> <a href="https://github.com/wolfSSL/wolfssl/pull/10878">#10878</a> <a href="https://github.com/wolfSSL/wolfssl/pull/10922">#10922</a></span></li><li><span>Added PQC private key range checks in DecodePrivateKey.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfssl/pull/10603">#10603</a></span></li></ul>
-    <ul class="pills"><li class="pill">C</li><li class="pill">TLS 1.3</li><li class="pill">Embedded</li><li class="pill">X.509</li><li class="pill">Crypto callbacks</li><li class="pill">Security fixes</li></ul>
+    <span class="num">02 / Design</span>
+    <h2>One design choice</h2>
+    <p>The Agilex 5 port values key isolation over speed, since ARMv8 crypto is faster for bulk work. ECC keys are created on the device and never exist in HPS memory. If the device is unavailable, operations fail with WC_HW_E instead of falling back to a software key.</p>
   </section>
 
   <section class="section">
-    <span class="num">03 / Design choices</span>
-    <h2>Agilex 5 SDM offload: key custody over speed</h2>
-    <p>The Altera Agilex 5 port sends wolfCrypt operations to the Secure Device Manager through the libfcs stack. It plugs in through wolfSSL&#x27;s crypto callback layer. A context is sent to the device only when it was created on the port&#x27;s device id, so every other context is untouched. The port README says the value of the SDM is key isolation, not throughput: for bulk symmetric work the ARMv8 crypto extensions are faster than the SDM at every size.</p>
-    <p>That shaped the rules. ECC keys are created through explicit calls because an SDM key object commits to signing or key exchange at creation. A device key never exists in HPS memory, and if the device is unavailable, creation and signing fail with WC_HW_E instead of falling back to a software key. SHA-256 and AES requests the driver cannot take (lengths that are not 8-byte or 32-byte multiples, AES-192) complete in software with identical results. HMAC generation, HKDF, AES-GCM and SHA-384/512 stay in software. A build-time mask lets a deployment offload only ECC and RNG. The PR also adds a libfcs stub so the port builds and runs in CI without the board.</p>
+    <span class="num">03 / Debugging</span>
+    <h2>A bug I fixed</h2>
+    <p>The sniffer sized its handshake reassembly buffer from the peer&#x27;s claimed message length and miscomputed record ends. The fix grows the buffer with bytes actually received, doubling up to the claimed size, rejects messages above MAX_HANDSHAKE_SZ, and subtracts MAC and padding. (<a href="https://github.com/wolfSSL/wolfssl/pull/11589">#11589</a>)</p>
   </section>
 
   <section class="section">
-    <span class="num">04 / Debugging</span>
-    <h2>Sniffer reassembly allocated whatever the peer claimed</h2>
-    <p>The sniffer&#x27;s handshake reassembly (the max fragment path) trusted two things from the wire. It sized its reassembly buffer from the handshake message length in the header, which the peer controls, and it passed the record length as a 16-bit value. It also computed where a decrypted handshake record ends without subtracting the MAC, block padding, the TLS 1.3 inner content type, or the TLS 1.2 explicit IV.</p>
-    <p>The fix grows the buffer with the bytes actually received. The first allocation is the size of the first record, then it doubles up to the claimed size, and the offset and size are checked without overflow. Messages above MAX_HANDSHAKE_SZ are rejected. The record end is now computed from the decrypted output minus overhead and padding. Errors also now set the session to a fatal state, where the old code returned 0 with no session. I added a regression to the sniffer test suite that splits a Certificate into one-byte records inside a single TCP packet and fixes up the later TCP sequence numbers, then runs snifftest on it.</p>
-    <pre class="diffblk"><code><span class="del">-            session-&gt;tlsFragBuf = (byte*)XMALLOC(session-&gt;tlsFragSize, NULL, DYNAMIC_TYPE_TMP_BUFFER);</span>
-<span class="add">+            session-&gt;tlsFragBuf = (byte*)XMALLOC(rhSize, NULL,</span>
-<span class="add">+                DYNAMIC_TYPE_TMP_BUFFER);</span>
- ...
-<span class="add">+        needed = session-&gt;tlsFragOffset + rhSize;</span>
-<span class="add">+        if (needed &gt; session-&gt;tlsFragCapacity) {</span>
-<span class="add">+            byte* fragment;</span>
-<span class="add">+            word32 capacity = session-&gt;tlsFragSize;</span>
-<span class="add">+</span>
-<span class="add">+            /* Grow with the bytes received, not the peer&#x27;s claimed length,</span>
-<span class="add">+             * doubling so many small records do not realloc every time. */</span>
-<span class="add">+            if (needed &lt; session-&gt;tlsFragSize / 2)</span>
-<span class="add">+                capacity = needed * 2;</span>
-<span class="add">+            fragment = (byte*)XREALLOC(session-&gt;tlsFragBuf, capacity, NULL,</span>
-<span class="add">+                DYNAMIC_TYPE_TMP_BUFFER);</span>
-<span class="add">+            if (fragment == NULL) {</span>
-<span class="add">+                SetError(MEMORY_STR, error, session, FATAL_ERROR_STATE);</span>
-<span class="add">+                return WOLFSSL_FATAL_ERROR;</span>
-<span class="add">+            }</span>
-<span class="add">+            session-&gt;tlsFragBuf = fragment;</span>
-<span class="add">+            session-&gt;tlsFragCapacity = capacity;</span></code></pre>
-    <p class="ref-line">From <a href="https://github.com/wolfSSL/wolfssl/pull/11589">wolfssl #11589</a>.</p>
+    <span class="num">04 / Verification</span>
+    <h2>How it was checked</h2>
+    <table class="evtable"><thead><tr><th>PR</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/wolfSSL/wolfssl/pull/11589">#11589</a></td><td>Regression splits a Certificate into one-byte records in one TCP packet and runs snifftest on it.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfssl/pull/10821">#10821</a></td><td>cert_no_malloc_test checks key and SAN names point inside the source DER; a no-malloc workflow runs it.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfssl/pull/10751">#10751</a></td><td>Cortex-M33 flash measured at 30.1 KB for the PSK X25519 floor and 61.3 KB for ECDSA P-256 certificates.</td></tr></tbody></table>
   </section>
 
   <section class="section">
-    <span class="num">05 / Verification</span>
-    <h2>How each change was checked</h2>
-    <table class="evtable"><thead><tr><th>PR</th><th>Change</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/wolfSSL/wolfssl/pull/11589">#11589</a></td><td>Fragmented Certificate regression for the sniffer</td><td>scripts/sniffer-testsuite.test rewrites a captured static RSA handshake so the Certificate arrives in many small records, then runs snifftest on it. The PR body gives no counts.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfssl/pull/11594">#11594</a></td><td>EVP ARIA GCM must be given a fresh IV for each encrypt</td><td>Two new API tests: one checks that encrypting without an IV fails, the other checks that a second encrypt on the same IV fails and a changed IV succeeds. The PR body gives no counts.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfssl/pull/10821">#10821</a></td><td>Heap-free certificate parse test, cert_no_malloc_test</td><td>Parses a const DER buffer and, under no-heap, checks the public key and SAN names point inside the source DER. A no-malloc.yml workflow is added.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfssl/pull/10751">#10751</a></td><td>tinytls13 profile and adders</td><td>A tinytls13.yml workflow builds each profile and adder, and examples/tls13/tls13_memio.c runs an in-memory handshake covering PSK, ECDSA, ML-DSA-44 and RSA-PSS. Measured flash on Cortex-M33: 30.1 KB for the PSK X25519 floor, 61.3 KB for the ECDSA P-256 cert profile.</td></tr></tbody></table>
-  </section>
-
-  <section class="section">
-    <span class="num">06 / Limits and next steps</span>
-    <h2>Limits and trade-offs</h2>
-    <p>Each of these trades coverage for size or isolation. Under no-heap X.509, IP and RID subject alt names and CertManager CA storage fail closed, and the SAN list is a fixed pool of 8 entries by default. The tiny cert profile is a reduced-security verify for a known or pinned CA, not public-internet PKI. The Agilex 5 port needs the matching meta-wolfssl change for the documented image flow, offloads only the algorithms listed above, and the device has roughly 27 key slots. WOLFSSL_X509_TINY saves about 3.4 KB on the P-256 certificate parser (asn.c 59,673 to 56,221 bytes at -Os).</p>
+    <span class="num">05 / Limits</span>
+    <h2>What is not done yet</h2>
+    <p>Under no-heap X.509, IP and RID alt names fail closed and the SAN list is a fixed pool of 8. The tiny cert profile is not for public PKI.</p>
   </section>
 
   <section class="section">
