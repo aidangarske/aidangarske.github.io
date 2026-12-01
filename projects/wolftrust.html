@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>wolfTrust · Aidan Garske</title>
-<meta name="description" content="wolfTrust: a TrustZone Secure Partition Manager and secure-services runtime for Cortex-M33. I built it out from an initial experiment into the runtime, the ports, the isolation, and the TPM 2.0 and PKCS#11 service interfaces." />
+<meta name="description" content="wolfTrust: an alternative to TF-M for Cortex-M33 TrustZone, with faster crypto, advanced session handling, crash protection, PKCS#11 and TPM 2.0 interfaces, and a path to FIPS 140-3 and DO-178 crypto." />
 <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -27,7 +27,7 @@
 <main class="wrap read case-head">
   <p class="breadcrumb"><a href="../index.html">home</a> / wolfTrust</p>
   <h1 style="margin-top:14px">wolfTrust</h1>
-  <p class="lead">A TrustZone Secure Partition Manager and secure-services runtime for Cortex-M33. It separates reusable policy and service code from the architecture- and target-specific execution and protection code, so the same secure services run across different silicon. A colleague wrote the first stm32h563 experiment; I built it into what it is now.</p>
+  <p class="lead">An alternative to Trusted Firmware-M (TF-M) for Cortex-M33 TrustZone. It fills the same role, a Secure Partition Manager and secure-services runtime, but with faster crypto from wolfCrypt, more advanced session handling, crash protection (a faulted guest is restarted within policy limits or quarantined, with its memory scrubbed first), PKCS#11 and TPM 2.0 interfaces for the Non-secure world, and a path to FIPS 140-3 and DO-178 crypto. A colleague wrote the first stm32h563 experiment; I built it into what it is now.</p>
   <div class="case-meta">
     <span>Role: lead developer</span>
     <span>C, Armv8-M TrustZone</span>

@@ -91,7 +91,7 @@
     <div class="row">
       <div class="rk">Language bindings</div>
       <div class="rv">Built out the wolfCrypt C# wrapper, shipped the official wolfTPM Rust crate, and fixed the go-wolfssl TLS and X.509 layers.</div>
-      <div class="rl"><a href="projects/ecosystem.html#bindings">C# / Rust / Go</a></div>
+      <div class="rl"><a href="projects/ecosystem.html?topic=bindings">C# / Rust / Go</a></div>
     </div>
     <div class="row">
       <div class="rk">Secure boot &amp; embedded ports</div>
@@ -149,22 +149,22 @@
     <a class="pcard" href="projects/wolftrust.html">
       <div class="pvisual"><span class="pnum">05</span><svg class="parrow"><use href="#arr"/></svg>
         <div class="pv-inner"><div class="pv-kind">TrustZone</div><div class="pv-tags">Armv8-M · PSA / FF-M</div></div></div>
-      <div class="pmeta"><div class="pcat">Secure runtime</div><div class="ptitle">wolfTrust</div><p class="pdesc">A Cortex-M33 TrustZone Secure Partition Manager with TPM 2.0 and PKCS#11 services.</p></div>
+      <div class="pmeta"><div class="pcat">Secure runtime</div><div class="ptitle">wolfTrust</div><p class="pdesc">A TF-M alternative: faster crypto, crash protection, PKCS#11 and TPM 2.0, and a path to FIPS and DO-178.</p></div>
     </a>
 
-    <a class="pcard" href="projects/ecosystem.html">
+    <a class="pcard" href="projects/ecosystem.html#wolfboot">
       <div class="pvisual"><span class="pnum">06</span><svg class="parrow"><use href="#arr"/></svg>
         <div class="pv-inner"><div class="pv-kind">Secure boot</div><div class="pv-tags">STM32 · NXP · PQC</div></div></div>
       <div class="pmeta"><div class="pcat">Secure boot</div><div class="ptitle">wolfBoot ports</div><p class="pdesc">Firmware authentication brought up on STM32N6, NXP RW612, i.MX RT700, and more.</p></div>
     </a>
 
-    <a class="pcard" href="projects/ecosystem.html">
+    <a class="pcard" href="projects/ecosystem.html#wolfssl">
       <div class="pvisual"><span class="pnum">07</span><svg class="parrow"><use href="#arr"/></svg>
         <div class="pv-inner"><div class="pv-kind">TLS 1.3</div><div class="pv-tags">FPGA offload · X.509</div></div></div>
       <div class="pmeta"><div class="pcat">The core library</div><div class="ptitle">wolfSSL core</div><p class="pdesc">Altera Agilex 5 FPGA crypto offload and zero-allocation X.509 verification.</p></div>
     </a>
 
-    <a class="pcard" href="projects/ecosystem.html">
+    <a class="pcard" href="projects/ecosystem.html?topic=security">
       <div class="pvisual"><span class="pnum">08</span><svg class="parrow"><use href="#arr"/></svg>
         <div class="pv-inner"><div class="pv-kind">Static analysis</div><div class="pv-tags">CWE · const-time · CI</div></div></div>
       <div class="pmeta"><div class="pcat">Security tooling</div><div class="ptitle">Automated review</div><p class="pdesc">AI-assisted analysis across the wolfSSL C codebases: CWE, constant-time, MISRA.</p></div>
@@ -188,7 +188,7 @@
       <div class="pmeta"><div class="pcat">My own project</div><div class="ptitle">wolfModel</div><p class="pdesc">Signature verification and secure boot for edge-AI model binaries.</p></div>
     </a>
 
-    <a class="pcard" href="projects/ecosystem.html#bindings">
+    <a class="pcard" href="projects/ecosystem.html?topic=bindings">
       <div class="pvisual"><span class="pnum">12</span><svg class="parrow"><use href="#arr"/></svg>
         <div class="pv-inner"><div class="pv-kind">Bindings</div><div class="pv-tags">C# · Rust · Go</div></div></div>
       <div class="pmeta"><div class="pcat">Language bindings</div><div class="ptitle">C#, Rust, and Go</div><p class="pdesc">The wolfCrypt C# wrapper, the official wolfTPM Rust crate, and go-wolfssl fixes.</p></div>
@@ -197,12 +197,12 @@
     <a class="pcard" href="projects/ecosystem.html">
       <div class="pvisual"><span class="pnum">13</span><svg class="parrow"><use href="#arr"/></svg>
         <div class="pv-inner"><div class="pv-kind">The tour</div><div class="pv-tags">PKCS#11 · wolfIP · more</div></div></div>
-      <div class="pmeta"><div class="pcat">Everything else</div><div class="ptitle">Across the ecosystem</div><p class="pdesc">wolfPKCS11, wolfPSA, wolfEngine, wolfIP, the C# wrapper, and more.</p></div>
+      <div class="pmeta"><div class="pcat">Everything else</div><div class="ptitle">All work</div><p class="pdesc">wolfPKCS11, wolfPSA, wolfIP, wolfMQTT, wolfSSH, and every merged PR, by topic.</p></div>
     </a>
 
     <a class="pcard explore" href="projects/ecosystem.html">
       <div class="pvisual pv-explore"><span class="pnum">14</span><svg class="parrow"><use href="#arr"/></svg>
-        <div class="pv-explore-body"><div class="pv-kind">Explore all <span class="cy">projects<span class="pt">.</span></span></div><div class="pv-tags">complete archive and case studies</div></div></div>
+        <div class="pv-explore-body"><div class="pv-kind">Explore all <span class="cy">projects<span class="pt">.</span></span></div><div class="pv-tags">every merged PR, filterable by topic</div></div></div>
     </a>
   </div>
   </div>
@@ -221,7 +221,7 @@
         <div class="exp-role"><div class="exp-title">Software Engineer</div><a class="exp-org" href="https://github.com/wolfSSL">@wolfSSL</a><p>Security software across the wolfSSL stack: cryptography, trusted hardware, firmware, and the tooling that keeps a large C codebase honest.</p></div>
         <ul class="exp-points">
           <li>Develop and maintain wolfSSL's C libraries: new features, bug fixes, code review, and security patches with regression tests.</li>
-          <li>Created wolfCOSE and wolfSPDM, and built wolfTrust, the Cortex-M33 TrustZone Secure Partition Manager.</li>
+          <li>Created wolfCOSE and wolfSPDM, and built wolfTrust, a TF-M alternative for Cortex-M33 TrustZone with a path to FIPS and DO-178 crypto.</li>
           <li>Brought post-quantum crypto (ML-KEM and ML-DSA) to TPM 2.0, firmware TPMs, and the official wolfTPM Rust crate.</li>
           <li>Shipped FIPS 140-3 and post-quantum support in wolfProvider, plus wolfBoot and TrustZone ports across STM32 and NXP silicon.</li>
           <li>Built language bindings: the wolfCrypt C# wrapper, the official wolfTPM Rust crate, and go-wolfssl fixes.</li>

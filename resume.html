@@ -56,7 +56,7 @@
     <li>Develop and maintain wolfSSL's open-source C libraries, including wolfSSL, wolfCrypt, wolfTPM, wolfBoot, wolfProvider, and wolfPKCS11: new features, bug fixes, and code review across a large multi-repository codebase.</li>
     <li>Patch security issues found by static analysis and outside reports, each with a regression test, and harden parsing, bounds checks, and key zeroization across TLS, X.509, PKCS#11, and TPM code.</li>
     <li>Created wolfCOSE and wolfSPDM, zero-allocation COSE/CBOR and SPDM 1.2 to 1.4 libraries with RFC 9783 attestation and post-quantum signatures.</li>
-    <li>Built wolfTrust, a Cortex-M33 TrustZone Secure Partition Manager with DMA and register isolation and TPM 2.0 and PKCS#11 services for the Non-secure world.</li>
+    <li>Built wolfTrust, a TF-M alternative for Cortex-M33 TrustZone: faster crypto, advanced session handling, crash protection, PKCS#11 and TPM 2.0 interfaces, and a path to FIPS 140-3 and DO-178.</li>
     <li>Brought post-quantum crypto (ML-KEM, ML-DSA, SLH-DSA, LMS) into TPM 2.0, firmware TPMs, and the OpenSSL 3.x provider, and set up FIPS 140-3 CI for wolfProvider.</li>
     <li>Ported to new hardware: Altera Agilex 5 FPGA crypto offload, wolfBoot on STM32N6, NXP RW612, i.MX RT700, and LPC55S69, and wolfTPM under U-Boot on a Raspberry Pi.</li>
     <li>Built language bindings (the wolfCrypt C# wrapper, the official wolfTPM Rust crate, and go-wolfssl fixes) and helped build AI-assisted static-analysis and review tooling.</li>
