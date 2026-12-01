@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>wolfCOSE · Aidan Garske</title>
-<meta name="description" content="wolfCOSE, a zero-allocation COSE and CBOR library I created at wolfSSL, with multi-party messages, PSA/EAT attestation, and post-quantum signatures." />
+<meta name="description" content="wolfCOSE, a zero-allocation COSE and CBOR library I created at wolfSSL: signing, encryption, RFC 9783 attestation and post-quantum signatures for embedded devices." />
 <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,42 +26,55 @@
 
 <main class="wrap read case-head">
   <p class="breadcrumb"><a href="../index.html">home</a> / <a href="ecosystem.html">all work</a> / wolfCOSE</p>
-  <h1 style="margin-top:14px">wolfCOSE</h1>
-  <p class="lead">wolfCOSE signs, encrypts, and attests messages with COSE on embedded devices, with no heap. I created it and wrote the algorithms, multi-party support, attestation layer, and post-quantum signing.</p>
+  <p class="deepdive">Deep dive</p>
+  <h1 style="margin-top:6px">wolfCOSE</h1>
+  <p class="lead">wolfCOSE signs, encrypts and attests messages with COSE (RFC 9052) on embedded devices, with no heap. It is one of the repositories I created at wolfSSL: I designed the API and wrote the algorithms, multi-party support, the attestation layer and post-quantum signing.</p>
   <div class="case-meta">
     <span>Role: creator</span>
-    <span>C, zero allocation, COSE/CBOR, wolfCrypt</span>
+    <span>C, COSE/CBOR, wolfCrypt, zero heap</span>
     <a href="https://github.com/wolfSSL/wolfCOSE">wolfSSL/wolfCOSE</a>
   </div>
 
   <section class="section">
-    <span class="num">01 / What I built</span>
+    <span class="num">01 / Problem and boundary</span>
+    <h2>COSE for devices that cannot allocate</h2>
+    <p>COSE is the CBOR-based signing and encryption format used by device attestation (RFC 9783 PSA/EAT), firmware manifests and IoT protocols. Most implementations allocate as they parse and build messages, which rules them out for secure boot, TrustZone partitions and certified firmware. wolfCOSE does everything in caller-provided memory on top of wolfCrypt. I created the repository and the design; wolfCrypt provides the underlying algorithms.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 / Architecture and tradeoffs</span>
+    <h2>Every byte comes from the caller</h2>
+    <div class="layers" role="img" aria-label="Architecture layers"><div class="layer">Application: caller-owned scratch, output and key objects</div><div class="layer">wolfCOSE: Sign1, Sign, Encrypt, Mac, COSE_Key, EAT</div><div class="layer">CBOR encoder and decoder (bounded, no heap)</div><div class="layer">wolfCrypt algorithms, or a delegated signer (HSM, PSA)</div></div>
+    <p>Every call takes its memory from the caller. <code>wc_CoseSign1_Sign()</code> takes a scratch buffer for the Sig_structure, an output buffer for the result, and returns the length it used. There is no internal buffer to grow, so RAM use is visible at the call site. The cost is that callers must size buffers correctly and the library must reject what does not fit instead of resizing.</p>
+    <p>That tradeoff got tested in public: a Hacker News reader pointed out that &quot;zero allocation&quot; hid stack use. The library was already zero-heap, so I made the claim precise with a <code>WOLFCOSE_MIN_BUFFERS</code> profile and a CI script that enforces bounded stack <a href="https://github.com/wolfSSL/wolfCOSE/pull/38">#38</a>. Delegated signing is the same idea applied to keys: with <code>WOLFCOSE_ENABLE_EXT_SIGN</code> the caller passes a signing callback so the private key never enters wolfCOSE, which wolfBoot DICE and TF-M need <a href="https://github.com/wolfSSL/wolfCOSE/pull/59">#59</a>.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">03 / What I built</span>
     <h2>Main changes</h2>
-    <ul class="clean"><li><span>Added the first algorithm set: HMAC, ChaCha20-Poly1305, RSA-PSS, Ed448, ML-DSA, and AES-CCM.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfCOSE/pull/1">#1</a></span></li><li><span>Added full algorithm coverage and multi-party COSE with several signers or recipients.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfCOSE/pull/10">#10</a></span></li><li><span>Added RFC 9783 PSA and EAT attestation support.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfCOSE/pull/75">#75</a></span></li><li><span>Added RFC 9964 ML-DSA and RFC 8778 HSS/LMS signatures.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfCOSE/pull/49">#49</a> <a href="https://github.com/wolfSSL/wolfCOSE/pull/72">#72</a></span></li><li><span>Added a delegated signing seam so private keys never enter the library.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfCOSE/pull/59">#59</a></span></li></ul>
+    <ul class="clean"><li><span>Full algorithm coverage and multi-party COSE with several signers or recipients.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfCOSE/pull/10">#10</a></span></li><li><span>RFC 9783 PSA and EAT attestation tokens.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfCOSE/pull/75">#75</a></span></li><li><span>Post-quantum signatures: ML-DSA (RFC 9964) and HSS/LMS (RFC 8778).</span><span class="ref"><a href="https://github.com/wolfSSL/wolfCOSE/pull/49">#49</a> <a href="https://github.com/wolfSSL/wolfCOSE/pull/72">#72</a></span></li><li><span>A bounded-stack CI check and a minimal-buffer profile.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfCOSE/pull/38">#38</a></span></li><li><span>A delegated signing seam so private keys can stay in an HSM or PSA partition.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfCOSE/pull/59">#59</a></span></li></ul>
   </section>
 
   <section class="section">
-    <span class="num">02 / Design</span>
-    <h2>One design choice</h2>
-    <p>Every call takes caller-provided scratch and output buffers, so memory use is visible at the call site. The cost is that callers must size them and the library must reject what does not fit. I added a minimal-buffer profile and a bounded-stack CI check.</p>
+    <span class="num">04 / Debugging</span>
+    <h2>A hostile key that picked its own importer</h2>
+    <p>An outside security reporter showed that <code>wc_CoseKey_Decode()</code> could be pushed into memory corruption by a malicious COSE_Key, before any signature check ran. The caller attaches a wolfCrypt key object to a <code>WOLFCOSE_KEY</code>, then decodes the peer&#x27;s CBOR into it.</p>
+    <p>The decoder chose its importer from the peer&#x27;s <code>kty</code> and <code>crv</code> fields, not from the key the caller attached. <code>WOLFCOSE_KEY</code> held the attached key in an untagged union, so the <code>key.ecc != NULL</code> style guards could not tell an ed25519_key from an ed448_key or an ecc_key. A peer sending <code>crv=Ed448</code> to an attached 112-byte ed25519_key ran the Ed448 importer and wrote past the object; <code>kty=EC2</code> aimed the 4208-byte ecc_key importer at it.</p>
+    <p>The fix adds an <code>attachedType</code> field that every <code>wc_CoseKey_Set*()</code> function records, and each importer now matches on it instead of the union member. A check runs first: if the decoded type does not match the attached type, decode returns <code>WOLFCOSE_E_COSE_KEY_TYPE</code> before any import. Decoding with nothing attached still works and returns metadata only, which is how to inspect an untrusted key before choosing an object for it.</p>
+    <table class="evtable ba"><thead><tr><th>Attached key and peer input</th><th>Before the fix</th><th>After the fix</th></tr></thead><tbody><tr><td>ed25519_key (112 B), peer sends crv=Ed448</td><td>Ed448 importer writes past the object</td><td>WOLFCOSE_E_COSE_KEY_TYPE, no import</td></tr><tr><td>ed25519_key (112 B), peer sends kty=EC2</td><td>ecc_key (4208 B) importer runs on it</td><td>WOLFCOSE_E_COSE_KEY_TYPE, no import</td></tr><tr><td>Matching key type</td><td>imports</td><td>imports</td></tr><tr><td>No key attached</td><td>metadata only</td><td>metadata only</td></tr></tbody></table>
+    <p class="ref-line">Fixed in <a href="https://github.com/wolfSSL/wolfCOSE/pull/64">#64</a>.</p>
   </section>
 
   <section class="section">
-    <span class="num">03 / Debugging</span>
-    <h2>A bug I fixed</h2>
-    <p>A hostile COSE_Key could make wc_CoseKey_Decode() run the Ed448 importer on a 112 byte ed25519_key, writing past it. The key union was untagged. I added an attachedType field and a check that rejects mismatches before any import. (<a href="https://github.com/wolfSSL/wolfCOSE/pull/64">#64</a>)</p>
-  </section>
-
-  <section class="section">
-    <span class="num">04 / Verification</span>
+    <span class="num">05 / Verification</span>
     <h2>How it was checked</h2>
-    <table class="evtable"><thead><tr><th>PR</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/wolfSSL/wolfCOSE/pull/64">#64</a></td><td>Reporter&#x27;s PoCs rejected under ASan; cmdline tests 30/30 and the NO_EDDSA, NO_ED448, LEAN configs pass.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfCOSE/pull/53">#53</a></td><td>Lean and full builds clean under -Wconversion -Werror; a wolfBoot SUIT build links end to end.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfCOSE/pull/59">#59</a></td><td>TF-M v2.3.0 on QEMU mps2-an521 passes the tf-m-tests regression suite with 0 failures.</td></tr></tbody></table>
+    <table class="evtable"><thead><tr><th>PR</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/wolfSSL/wolfCOSE/pull/64">#64</a></td><td>Reporter&#x27;s proofs of concept rejected under ASan; full suite, cmdline 30/30, NO_EDDSA, NO_ED448 and LEAN pass</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfCOSE/pull/59">#59</a></td><td>Delegated sign and local verify tests; TF-M v2.3.0 on QEMU mps2-an521 regression suite, 0 failures</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfCOSE/pull/38">#38</a></td><td>CI enforces bounded stack with <code>check_stack_usage.sh</code></td></tr></tbody></table>
   </section>
 
   <section class="section">
-    <span class="num">05 / Limits</span>
+    <span class="num">06 / Limits and next steps</span>
     <h2>What is not done yet</h2>
-    <p>Sizing errors show up as run-time error codes, and the type check only works if keys are attached with the Set functions. Delegated signing is off by default.</p>
+    <p>Because nothing is allocated, sizing mistakes surface as error codes at run time rather than being absorbed. The type check only works when keys are attached through the Set functions; assigning the union directly records no type, which the API docs now state.</p>
   </section>
 
   <section class="section">

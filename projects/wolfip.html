@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>wolfIP · Aidan Garske</title>
-<meta name="description" content="Case study of my wolfIP work: TLS, HTTPS, SSH and MQTT on the STM32H563, CubeMX support, an STM32N6 port, and a TCP handshake fix." />
+<meta name="description" content="wolfIP, a zero-allocation TCP/IP stack: TLS 1.3, HTTPS, SSH and MQTT on the STM32H563, the STM32N6 port, and a TCP retransmission fix." />
 <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,42 +26,55 @@
 
 <main class="wrap read case-head">
   <p class="breadcrumb"><a href="../index.html">home</a> / <a href="ecosystem.html">all work</a> / wolfIP</p>
-  <h1 style="margin-top:14px">wolfIP</h1>
-  <p class="lead">wolfIP is wolfSSL&#x27;s TCP/IP stack with no dynamic allocation. I built TLS 1.3, HTTPS, SSH, and MQTT on it for the STM32H563, added CubeMX support and an STM32N6 port, and fixed a TCP handshake hang.</p>
+  <p class="deepdive">Deep dive</p>
+  <h1 style="margin-top:6px">wolfIP</h1>
+  <p class="lead">wolfIP is wolfSSL&#x27;s TCP/IP stack with no dynamic memory. I built secure networking services on it for the STM32H563, ported it to the STM32N6, added STM32CubeMX support, and fixed a TCP handshake bug that hung CI.</p>
   <div class="case-meta">
     <span>Role: contributor</span>
-    <span>C, bare metal, STM32</span>
+    <span>C, bare metal, TCP/IP, STM32</span>
     <a href="https://github.com/wolfSSL/wolfip">wolfSSL/wolfip</a>
   </div>
 
   <section class="section">
-    <span class="num">01 / What I built</span>
+    <span class="num">01 / Problem and boundary</span>
+    <h2>Secure networking on a microcontroller with no heap</h2>
+    <p>Most embedded TCP/IP stacks assume an allocator or an RTOS. wolfIP assumes neither: every socket and buffer is sized at compile time and the whole stack runs from one poll loop. That makes memory use predictable, but every protocol on top has to fit in fixed buffers and never block. The core stack (sockets, TCP, IP, the device interface) is its maintainers&#x27; design. My part is the services and drivers on top of it, the STM32 ports, the tooling, and fixes in the TCP and application layers.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 / Architecture and tradeoffs</span>
+    <h2>Opt-in services on one loop</h2>
+    <div class="layers" role="img" aria-label="Architecture layers"><div class="layer">Main poll loop (no RTOS)</div><div class="layer">TLS 1.3 server :8443 · HTTPS :443 · SSH :22 · MQTT over TLS :8883</div><div class="layer">I/O glue: wolfssl_io.c, wolfssh_io.c, wolfmqtt_io.c</div><div class="layer">wolfIP sockets and TCP, fixed socket pool</div><div class="layer">STM32 Ethernet driver (H563 bare metal, or HAL for F4/F7/H5/H7)</div></div>
+    <p>On the NUCLEO-H563ZI, wolfSSL, wolfSSH and wolfMQTT each talk to wolfIP through a small I/O glue file that maps the library&#x27;s send and receive callbacks onto wolfIP sockets <a href="https://github.com/wolfSSL/wolfip/pull/14">#14</a>. Because there is no RTOS, nothing may block: the MQTT client is a non-blocking state machine that the main loop steps alongside the TLS, HTTPS and SSH servers. Each service is a build flag (<code>ENABLE_TLS</code>, <code>ENABLE_HTTPS</code>, <code>ENABLE_SSH</code>, <code>ENABLE_MQTT</code>), so an image carries only what the product needs.</p>
+    <p>For Ethernet there are two drivers on purpose. The CubeMX pack&#x27;s HAL driver detects F4, F7, H5 and H7 RMII or MII setups and trades some size for portability <a href="https://github.com/wolfSSL/wolfip/pull/19">#19</a>. The standalone H563 example keeps a bare-metal driver that bypasses the HAL, because on that board it was more reliable. The STM32N6 port extends the shared driver for the GMAC v5.20 dual-channel DMA <a href="https://github.com/wolfSSL/wolfip/pull/85">#85</a>.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">03 / What I built</span>
     <h2>Main changes</h2>
-    <ul class="clean"><li><span>Added TLS 1.3, HTTPS, SSH, and MQTT over TLS services for the STM32H563.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfip/pull/14">#14</a></span></li><li><span>Added STM32CubeMX and CubeIDE support with a CMSIS pack and a HAL Ethernet driver.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfip/pull/19">#19</a> <a href="https://github.com/wolfSSL/wolfip/pull/110">#110</a></span></li><li><span>Ported wolfIP to the STM32N6 with GMAC v5.20 dual-channel DMA, hardware TRNG and the N6 security setup.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfip/pull/85">#85</a></span></li><li><span>Added Coverity to CI and fixed the findings, including DHCP request validation.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfip/pull/64">#64</a> <a href="https://github.com/wolfSSL/wolfip/pull/67">#67</a> <a href="https://github.com/wolfSSL/wolfip/pull/68">#68</a> <a href="https://github.com/wolfSSL/wolfip/pull/83">#83</a> <a href="https://github.com/wolfSSL/wolfip/pull/156">#156</a></span></li></ul>
+    <ul class="clean"><li><span>TLS 1.3, HTTPS, SSH and MQTT over TLS on the STM32H563, also checked with TrustZone enabled.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfip/pull/14">#14</a></span></li><li><span>STM32CubeMX and CubeIDE support: a CMSIS pack, a code-generation template, and a HAL Ethernet driver.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfip/pull/19">#19</a> <a href="https://github.com/wolfSSL/wolfip/pull/110">#110</a></span></li><li><span>STM32N6 port: Cortex-M55 at 600 MHz, GMAC v5.20 DMA, hardware TRNG, and the N6 security setup.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfip/pull/85">#85</a></span></li><li><span>Coverity in CI and the fixes it found, plus HTTP and TFTP correctness fixes.</span><span class="ref"><a href="https://github.com/wolfSSL/wolfip/pull/64">#64</a> <a href="https://github.com/wolfSSL/wolfip/pull/68">#68</a> <a href="https://github.com/wolfSSL/wolfip/pull/83">#83</a> <a href="https://github.com/wolfSSL/wolfip/pull/156">#156</a> <a href="https://github.com/wolfSSL/wolfip/pull/134">#134</a></span></li></ul>
   </section>
 
   <section class="section">
-    <span class="num">02 / Design</span>
-    <h2>One design choice</h2>
-    <p>Each H5 service is a build flag, so the image carries only what the product needs. With no RTOS nothing may block, so the MQTT client is a nonblocking state machine that the main loop steps alongside the TLS, HTTPS, and SSH servers.</p>
+    <span class="num">04 / Debugging</span>
+    <h2>The SYN-ACK that was never retransmitted</h2>
+    <p>The wolfSSL integration test started hanging on the Linux and FreeBSD CI runners. The host&#x27;s <code>connect()</code> timed out and the job sat there. It only happened when the first SYN-ACK did not get through, which pointed at retransmission rather than the TLS layer.</p>
+    <p>The cause was an orphaned retransmission timer in <code>wolfIP_sock_accept()</code>. When a SYN arrived, the listening socket moved to SYN_RCVD and armed its RTO timer. <code>accept()</code> then created the new socket and set it straight to ESTABLISHED, and the listening socket went back to LISTEN with the timer still attached to it. If that SYN-ACK was lost, no socket was responsible for resending it, and the handshake never finished.</p>
+    <p>The fix keeps the accepted socket in SYN_RCVD until the final ACK arrives, starts the RTO timer on the new socket, and stops the orphaned one on the listener. It also holds back the writable event until the handshake completes, so an application cannot start sending on a half-open connection. On the test side I switched the integration test to a non-blocking connect with a select loop, added three unit tests for the timer and state transitions, and corrected three existing assertions that had expected ESTABLISHED right after <code>accept()</code>.</p>
+    <table class="evtable ba"><thead><tr><th></th><th>Before the fix</th><th>After the fix</th></tr></thead><tbody><tr><td>New socket after accept()</td><td>ESTABLISHED immediately</td><td>SYN_RCVD until the final ACK</td></tr><tr><td>Retransmission timer</td><td>left armed on the listening socket</td><td>started on the new socket, listener&#x27;s stopped</td></tr><tr><td>Lost SYN-ACK</td><td>never resent, client connect() times out</td><td>resent by the new socket&#x27;s RTO</td></tr><tr><td>Writable event</td><td>signaled before the handshake finished</td><td>signaled after the final ACK</td></tr></tbody></table>
+    <p class="ref-line">Fixed in <a href="https://github.com/wolfSSL/wolfip/pull/43">#43</a>.</p>
   </section>
 
   <section class="section">
-    <span class="num">03 / Debugging</span>
-    <h2>A bug I fixed</h2>
-    <p>The wolfSSL integration test hung on Linux and FreeBSD CI. wolfIP_sock_accept() left the listening socket&#x27;s retransmission timer running while the new socket went straight to ESTABLISHED, so a lost SYN-ACK was never resent. The accepted socket now stays in SYN_RCVD until the final ACK and owns the timer. (<a href="https://github.com/wolfSSL/wolfip/pull/43">#43</a>)</p>
-  </section>
-
-  <section class="section">
-    <span class="num">04 / Verification</span>
+    <span class="num">05 / Verification</span>
     <h2>How it was checked</h2>
-    <table class="evtable"><thead><tr><th>PR</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/wolfSSL/wolfip/pull/43">#43</a></td><td>3 new unit tests; unit suite 517/517; Linux, FreeBSD, and macOS CI no longer hang.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfip/pull/14">#14</a></td><td>Every service run on a NUCLEO-H563ZI with DHCP; basic stack also with TZEN=1.</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfip/pull/85">#85</a></td><td>ping -c 5 got 5/5 replies under 0.2 ms; TCP echo on port 7.</td></tr></tbody></table>
+    <table class="evtable"><thead><tr><th>PR</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/wolfSSL/wolfip/pull/43">#43</a></td><td>3 new unit tests; unit suite 517/517; Linux, FreeBSD and macOS CI pass without hanging</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfip/pull/14">#14</a></td><td>Every service run on a NUCLEO-H563ZI with DHCP; the base stack also with TZEN=1</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfip/pull/85">#85</a></td><td><code>ping -c 5</code> 5/5 replies under 0.2 ms RTT, TCP echo on port 7, H5 and H7 still build</td></tr><tr><td><a href="https://github.com/wolfSSL/wolfip/pull/64">#64</a></td><td>Coverity Scan in CI, with its findings fixed in follow-up PRs</td></tr></tbody></table>
   </section>
 
   <section class="section">
-    <span class="num">05 / Limits</span>
+    <span class="num">06 / Limits and next steps</span>
     <h2>What is not done yet</h2>
-    <p>The H5 demo embeds a self-signed test certificate and a test SSH password. The N6 port only has ping and TCP echo so far.</p>
+    <p>The H5 demo embeds a self-signed test certificate and a test SSH password, which is fine for a demo and wrong for a product; the next step is provisioning real credentials from secure storage. The N6 port has ping and TCP echo so far, so moving the H5 services across is the natural follow-on.</p>
   </section>
 
   <section class="section">

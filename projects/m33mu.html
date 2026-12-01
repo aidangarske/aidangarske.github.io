@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>m33mu · Aidan Garske</title>
-<meta name="description" content="Fixes to the m33mu Cortex-M33 TrustZone emulator that wolfTrust and wolfBoot use for CI: IT-block state, exception handling, SAU and MPCBB, UART." />
+<meta name="description" content="Fixes to m33mu, an open-source Cortex-M33 TrustZone emulator used in wolfTrust and wolfBoot CI: IT-block state, exception bookkeeping, SAU rules, deterministic peripherals." />
 <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,42 +26,54 @@
 
 <main class="wrap read case-head">
   <p class="breadcrumb"><a href="../index.html">home</a> / <a href="ecosystem.html">all work</a> / m33mu</p>
-  <h1 style="margin-top:14px">m33mu</h1>
-  <p class="lead">m33mu is an open-source Cortex-M33 TrustZone emulator that wolfTrust and wolfBoot boot on in CI. When firmware failed there but not on hardware, I found the emulator bugs and fixed them upstream.</p>
+  <p class="deepdive">Deep dive</p>
+  <h1 style="margin-top:6px">m33mu</h1>
+  <p class="lead">m33mu is an open-source Cortex-M33 emulator with TrustZone support. wolfTrust and wolfBoot boot their whole secure chain on it in CI. When firmware failed under emulation but not on hardware, I found the bugs in the emulator&#x27;s CPU model and fixed them upstream.</p>
   <div class="case-meta">
     <span>Role: contributor</span>
-    <span>C, Armv8-M, TrustZone</span>
+    <span>C, Armv8-M architecture</span>
     <a href="https://github.com/m33mu/m33mu">m33mu/m33mu</a>
   </div>
 
   <section class="section">
-    <span class="num">01 / What I built</span>
+    <span class="num">01 / Problem and boundary</span>
+    <h2>An emulator bug looks exactly like a firmware bug</h2>
+    <p>Emulated CI lets every pull request boot the full secure chain without a board, but only if the emulator behaves like the silicon. A TrustZone runtime depends on exact architectural rules: which stack an exception returns to, which security state a branch lands in, which memory is Secure. If the emulator gets one wrong, the firmware crashes and you go hunting for a bug in your own code that is not there. I did not write m33mu. My work was proving where its model disagreed with the Arm Architecture Reference Manual or the chip, then fixing it with a test that fails on master.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 / Architecture and tradeoffs</span>
+    <h2>Follow the architecture, not the shortcut</h2>
+    <p>Each fix chose the rule the hardware follows over the one that was easier to model. For the SAU fix, a Secure MPCBB block now upgrades only a Non-secure attribution and leaves Secure and Non-secure-callable regions alone, because the SG instruction fetch is itself a Secure transaction <a href="https://github.com/m33mu/m33mu/pull/18">#18</a>. That matched the i.MX RT700 board, where secure veneer calls worked but the emulator faulted them.</p>
+    <p>For the UART, the interrupt is now raised at the register write instead of up to 64 cycles later at the next host poll, and console output is never dropped or reordered <a href="https://github.com/m33mu/m33mu/pull/21">#21</a>. That costs a little emulator speed and buys runs that behave the same every time, which is what a CI gate needs. It fixed flaky wolfTrust emulator runs.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">03 / What I built</span>
     <h2>Main changes</h2>
-    <ul class="clean"><li><span>Fixed exception entry clearing CONTROL.SPSEL when a Secure exception preempted Non-secure code.</span><span class="ref"><a href="https://github.com/m33mu/m33mu/pull/16">#16</a></span></li><li><span>Fixed IT-block state so interrupts resume on the correct if-then-else arm.</span><span class="ref"><a href="https://github.com/m33mu/m33mu/pull/17">#17</a></span></li><li><span>Fixed a Secure MPCBB block overriding a Non-secure callable region on the i.MX RT700 model.</span><span class="ref"><a href="https://github.com/m33mu/m33mu/pull/18">#18</a></span></li><li><span>Made interrupt timing deterministic and the UART console lossless, fixing flaky CI runs.</span><span class="ref"><a href="https://github.com/m33mu/m33mu/pull/21">#21</a></span></li></ul>
+    <ul class="clean"><li><span>Fixed IT-block state so an interrupt inside an if-then-else block resumes on the correct arm.</span><span class="ref"><a href="https://github.com/m33mu/m33mu/pull/17">#17</a></span></li><li><span>Fixed exception entry clearing CONTROL.SPSEL when a Secure exception preempted Non-secure code.</span><span class="ref"><a href="https://github.com/m33mu/m33mu/pull/16">#16</a></span></li><li><span>Kept Non-secure-callable regions callable inside a Secure MPCBB block, matching the RT700.</span><span class="ref"><a href="https://github.com/m33mu/m33mu/pull/18">#18</a></span></li><li><span>Made interrupt timing deterministic and the UART console lossless.</span><span class="ref"><a href="https://github.com/m33mu/m33mu/pull/21">#21</a></span></li><li><span>Modeled STM32H5 flash ECC clearing, the unique ID region, and a per-part DBGMCU_IDCODE.</span><span class="ref"><a href="https://github.com/m33mu/m33mu/pull/13">#13</a> <a href="https://github.com/m33mu/m33mu/pull/10">#10</a> <a href="https://github.com/m33mu/m33mu/pull/19">#19</a> <a href="https://github.com/m33mu/m33mu/pull/20">#20</a></span></li></ul>
   </section>
 
   <section class="section">
-    <span class="num">02 / Design</span>
-    <h2>One design choice</h2>
-    <p>For the SAU fix, a Secure MPCBB block upgrades only a Non-secure attribution, leaving Secure and Non-secure callable alone, because the SG fetch is a Secure transaction. I followed the reference manual over the easier shortcut.</p>
+    <span class="num">04 / Debugging</span>
+    <h2>The ELSE arm that never ran</h2>
+    <p>While running the Arm PSA Architecture Test Suite (FF-M IPC v1.8) against wolfTrust under the emulator, a Zephyr guest crashed on a branch through a data pointer. The same image ran fine on hardware, and the 89-test suite wedged partway through. I traced it with m33mu&#x27;s stack and undefined-instruction traces (<code>M33MU_STACK_TRACE=1</code>, <code>M33MU_UNDEF_TRACE=1</code>) down to a single stacked xPSR value.</p>
+    <p>A Secure SysTick had preempted the guest between the two arms of an if-then-else (ITE) block in Zephyr&#x27;s printk path. On exception entry the CPU saves the IT-block state (ITSTATE) so it can resume the block correctly. The emulator&#x27;s <code>itstate_advance()</code> shifted only the 4-bit mask and left bits 7:4 alone, so the current-condition bit, IT[4], never moved as the block advanced. The Arm ARM&#x27;s ITAdvance() shifts ITSTATE[4:0] as one 5-bit field. The stacked state therefore still carried the THEN condition, and after the return the ELSE arm ran under the wrong condition, skipped a conditional load that real hardware executes, and left a stale register that crashed later.</p>
+    <p>The fix advances ITSTATE[4:0] as one field and preserves bits 7:5. I added a test that walks ITE, ITT and ITETE blocks step by step, and a second one that enters and returns from an exception mid-ITE block to prove the restored state decodes back to the ELSE condition. The exception-entry bug in <a href="https://github.com/m33mu/m33mu/pull/16">#16</a> came out of the same test suite: a Secure SysTick landing inside the Non-secure SysTick handler cleared the stack-select bit of a Secure thread parked mid-SVC, so the next return used the wrong stack.</p>
+    <table class="evtable ba"><thead><tr><th></th><th>m33mu before the fix</th><th>Architecture (and after the fix)</th></tr></thead><tbody><tr><td>Stacked ITSTATE, preempted before the ELSE arm</td><td>0x08</td><td>0x18</td></tr><tr><td>Condition used for the ELSE arm on return</td><td>THEN condition</td><td>ELSE condition</td></tr><tr><td>Conditional load in Zephyr printk</td><td>skipped</td><td>executed</td></tr><tr><td>89-test PSA suite</td><td>wedges</td><td>runs to completion</td></tr></tbody></table>
+    <p class="ref-line">Fixed in <a href="https://github.com/m33mu/m33mu/pull/17">#17</a>.</p>
   </section>
 
   <section class="section">
-    <span class="num">03 / Debugging</span>
-    <h2>A bug I fixed</h2>
-    <p>A Zephyr guest crashed under emulation but not on hardware. A Secure SysTick hit mid if-then-else, and the emulator shifted only the 4-bit mask, never the current-condition bit. The guest skipped a conditional load. I shifted ITSTATE[4:0] as one field. (<a href="https://github.com/m33mu/m33mu/pull/17">#17</a>)</p>
-  </section>
-
-  <section class="section">
-    <span class="num">04 / Verification</span>
+    <span class="num">05 / Verification</span>
     <h2>How it was checked</h2>
-    <table class="evtable"><thead><tr><th>PR</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/m33mu/m33mu/pull/16">#16</a></td><td>New exception_spsel_parked_thread_test.c; ctest 69/69 and the 29-test firmware suite clean.</td></tr><tr><td><a href="https://github.com/m33mu/m33mu/pull/18">#18</a></td><td>ctest 76/76; firmware passes on stm32h563, h5f4, u585 and l552.</td></tr><tr><td><a href="https://github.com/m33mu/m33mu/pull/21">#21</a></td><td>Two new UART tests fail on master and pass with the fix; ctest 77/77.</td></tr></tbody></table>
+    <table class="evtable"><thead><tr><th>PR</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/m33mu/m33mu/pull/17">#17</a></td><td><code>itstate_advance_test.c</code> fails on master (0x08 for 0x18); ctest 71/71 with the fix</td></tr><tr><td><a href="https://github.com/m33mu/m33mu/pull/16">#16</a></td><td><code>exception_spsel_parked_thread_test.c</code> fails on master; ctest 69/69, full firmware suite clean</td></tr><tr><td><a href="https://github.com/m33mu/m33mu/pull/18">#18</a></td><td>New NSC-in-MPCBB test; ctest 76/76; firmware on STM32H563, H5F4, U585 and L552</td></tr><tr><td><a href="https://github.com/m33mu/m33mu/pull/21">#21</a></td><td>Two UART tests that fail on master; ctest 77/77</td></tr></tbody></table>
   </section>
 
   <section class="section">
-    <span class="num">05 / Limits</span>
+    <span class="num">06 / Limits and next steps</span>
     <h2>What is not done yet</h2>
-    <p>m33mu still does not fault a Non-secure entry into a Non-secure callable region at an instruction other than SG. Tail-chaining paths are compiled out and not exercised in CI.</p>
+    <p>m33mu still does not fault a Non-secure entry into a Non-secure-callable region at an instruction other than SG, which real hardware does. The tail-chaining paths are compiled out; I corrected them so re-enabling them will not bring the SPSEL bug back, but CI does not exercise them yet.</p>
   </section>
 
   <section class="section">
