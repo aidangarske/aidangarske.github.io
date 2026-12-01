@@ -38,7 +38,7 @@
         }
         ox[i] += (tx - ox[i]) * 0.12; oy[i] += (ty - oy[i]) * 0.12;
         if (Math.abs(tx - ox[i]) > 0.05 || Math.abs(ty - oy[i]) > 0.05) moving = true;
-        ctx.fillStyle = near > 0 ? "rgba(76,200,230," + (0.08 + 0.55 * near).toFixed(3) + ")" : "rgba(255,255,255,0.05)";
+        ctx.fillStyle = near > 0 ? "rgba(76,200,230," + (0.14 + 0.55 * near).toFixed(3) + ")" : "rgba(255,255,255,0.11)";
         ctx.beginPath(); ctx.arc(bx + ox[i], by + oy[i], 1 + 0.7 * near, 0, 6.2832); ctx.fill();
       }
     }

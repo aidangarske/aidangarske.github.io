@@ -17,7 +17,7 @@
   --accent-glow: rgba(232, 97, 58, 0.26);
   --glow: #4cc8e6;
   --glow-soft: rgba(76, 200, 230, 0.12);
-  --dot: rgba(237, 241, 238, 0.05);
+  --dot: rgba(237, 241, 238, 0.11);
   --good: #4fd1a1;
   --code-bg: #0e1517;
   --code-ink: #cfdbda;
@@ -209,7 +209,7 @@ figcaption { color: var(--muted); font-size: 0.82rem; margin-top: 8px; }
 .site-header .nav a:hover { color: var(--accent); }
 
 /* ---- hero: dark anvv-style band ---- */
-.hero { position: relative; min-height: 90vh; display: block; padding: 0; overflow: hidden; color: #eef1ee; background-color: #0a0d0e; background-image: radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1px); background-size: 30px 30px; }
+.hero { position: relative; min-height: 90vh; display: block; padding: 0; overflow: hidden; color: #eef1ee; background-color: #0a0d0e; background-image: radial-gradient(circle, rgba(255,255,255,0.11) 1px, transparent 1px); background-size: 30px 30px; }
 .hero::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(42% 52% at 84% 20%, color-mix(in srgb, var(--glow) 24%, transparent), transparent 70%), radial-gradient(48% 56% at 93% 12%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 72%); }
 .hero::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(90deg, #0a0d0e 26%, rgba(10,13,14,0.25) 60%, transparent 80%); }
 .hero .hero-inner { position: relative; z-index: 3; display: flex; flex-direction: column; min-height: 88vh; padding: 32px 0 44px; }
