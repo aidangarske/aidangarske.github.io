@@ -44,6 +44,7 @@
   <section class="section">
     <span class="num">02 / Architecture and tradeoffs</span>
     <h2>Follow the architecture, not the shortcut</h2>
+    <div class="layers" role="img" aria-label="Architecture layers"><div class="layer">CI job on a Linux host, no board attached</div><div class="layer">Non-secure guest: Zephyr or FreeRTOS</div><div class="layer">Secure world: wolfBoot, then wolfTrust (SPM and PSA services)</div><div class="layer">m33mu CPU model: Cortex-M33 core, exception entry and return, IT-block state</div><div class="layer">m33mu TrustZone and SoC model: SAU, MPCBB, NVIC, SysTick, STM32H5 flash, UART</div></div>
     <p>Each fix chose the rule the hardware follows over the one that was easier to model. For the SAU fix, a Secure MPCBB block now upgrades only a Non-secure attribution and leaves Secure and Non-secure-callable regions alone, because the SG instruction fetch is itself a Secure transaction <a href="https://github.com/m33mu/m33mu/pull/18">#18</a>. That matched the i.MX RT700 board, where secure veneer calls worked but the emulator faulted them.</p>
     <p>For the UART, the interrupt is now raised at the register write instead of up to 64 cycles later at the next host poll, and console output is never dropped or reordered <a href="https://github.com/m33mu/m33mu/pull/21">#21</a>. That costs a little emulator speed and buys runs that behave the same every time, which is what a CI gate needs. It fixed flaky wolfTrust emulator runs.</p>
   </section>

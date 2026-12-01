@@ -212,7 +212,7 @@ figcaption { color: var(--muted); font-size: 0.82rem; margin-top: 8px; }
 .hero { position: relative; min-height: 90vh; display: block; padding: 0; overflow: hidden; color: #eef1ee; background-color: #0a0d0e; background-image: radial-gradient(circle, rgba(255,255,255,0.11) 1px, transparent 1px); background-size: 30px 30px; }
 .hero::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(42% 52% at 84% 20%, color-mix(in srgb, var(--glow) 24%, transparent), transparent 70%), radial-gradient(48% 56% at 93% 12%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 72%); }
 .hero::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(90deg, #0a0d0e 26%, rgba(10,13,14,0.25) 60%, transparent 80%); }
-.hero .hero-inner { position: relative; z-index: 3; display: flex; flex-direction: column; min-height: 88vh; padding: 32px 0 44px; }
+.hero .hero-inner { position: relative; z-index: 3; display: flex; flex-direction: column; min-height: 88vh; padding-top: 32px; padding-bottom: 44px; }
 .hero-loc { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: #93a1a1; line-height: 1.7; margin: 0; }
 .hero-mid { flex: 1; display: flex; align-items: center; }
 .hero-xl { margin: 0; font-family: var(--display); font-weight: 800; letter-spacing: -0.055em; line-height: 0.82; }
