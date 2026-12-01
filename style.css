@@ -357,3 +357,10 @@ ul.prlist li a { font-family: var(--mono); font-size: 0.78rem; }
 ul.prlist time { font-family: var(--mono); font-size: 0.72rem; color: var(--faint); }
 @media (max-width: 600px) { ul.prlist li { grid-template-columns: 56px 1fr; } ul.prlist time { display: none; } ul.hl li { flex-direction: column; gap: 2px; } }
 .allwork [hidden] { display: none !important; }
+.diffblk .add { color: #7fd8a8; }
+.diffblk .del { color: #f2855f; }
+.ref-line { font-size: 0.82rem; color: var(--faint); margin-top: -4px; }
+table.evtable { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.88rem; }
+table.evtable th { text-align: left; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); font-weight: 500; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--border); }
+table.evtable td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--hair); color: var(--muted); vertical-align: top; }
+table.evtable td:first-child { white-space: nowrap; }
