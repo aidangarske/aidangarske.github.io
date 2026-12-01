@@ -392,3 +392,4 @@ details.rec summary span { font-family: var(--mono); font-size: 0.72rem; color: 
 .layer { font-family: var(--mono); font-size: 0.76rem; color: var(--text); text-align: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: linear-gradient(90deg, color-mix(in srgb, var(--glow) 9%, var(--surface)), color-mix(in srgb, var(--accent) 7%, var(--surface))); }
 table.evtable.ba td:first-child { white-space: normal; color: var(--text); }
 .wcard-deep { align-self: flex-start; font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: #071013; background: var(--glow); padding: 2px 7px; border-radius: 999px; margin-bottom: 8px; }
+.brand .avatar-sm { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 0 12px var(--accent-glow); }
