@@ -9,7 +9,7 @@
 <meta property="og:description" content="Cryptography, trusted hardware, and firmware. COSE, SPDM, TPM 2.0, post-quantum crypto, FIPS on Linux, and secure boot." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://aidangarske.github.io/" />
-<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="favicon.png" type="image/png" /><link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -40,7 +40,7 @@
     </div>
     <div class="hero-foot">
       <div class="hero-tagwrap">
-        <p class="hero-tagline">I build mission-critical security software from the silicon up. Crypto, firmware, and hardware, <span class="accent">all open source.</span></p>
+        <p class="hero-tagline">Embedded software engineer building security firmware from the silicon up. Secure boot, TrustZone, TPMs, and crypto on real microcontrollers, <span class="accent">all open source.</span></p>
         <div class="hero-cta">
           <a class="btn primary" href="resume.pdf" download>Download Resume <svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></a>
           <a class="btn" href="https://github.com/aidangarske"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg> GitHub</a>
@@ -242,14 +242,15 @@
 <section id="about" class="band dark">
   <div class="inner read">
   <div class="sec-head"><span class="idx">04</span><h2>About<span class="pt">.</span></h2></div>
-  <p>I'm a software engineer at wolfSSL and a computer science senior at Sacramento State, graduating in 2027. Since starting in 2024, I've worked across most of the stack: crypto libraries, TPM and TLS implementations, the OpenSSL provider, embedded ports, and review tooling. I'm a big believer in open source, and nearly all of my work is public with linked pull requests so you can read the code directly.</p>
+  <p>I'm an embedded software engineer at wolfSSL and a computer science senior at Sacramento State, graduating in 2027. Most of what I build runs on microcontrollers and SoCs, close to the hardware: bootloaders, TrustZone firmware, TPM support, a TCP/IP stack, and the crypto underneath all of it. I'm a big believer in open source, and nearly all of my work is public with linked pull requests so you can read the code directly.</p>
+  <p>I've ported <a href="projects/wolfboot.html">wolfBoot</a> to the STM32N6 (Cortex-M55), the NXP FRDM-RW612, and the i.MX RT700, and hardened its TrustZone isolation on the LPC55S69. I built <a href="projects/wolftrust.html">wolfTrust</a>, a secure partition manager for Cortex-M33 TrustZone, out from a first STM32H563 experiment into a multi-board project. When that firmware passed on hardware but failed under emulation, I traced the bugs into the CPU model of <a href="projects/m33mu.html">m33mu</a>, the Cortex-M33 emulator our CI boots on, and fixed them upstream. I've added post-quantum commands and SPDM to <a href="projects/wolftpm.html">wolfTPM</a> for discrete and firmware TPMs, brought <a href="projects/wolfip.html">wolfIP</a> up on the STM32N6, and offloaded wolfCrypt to the Agilex 5 SoC FPGA's Secure Device Manager in <a href="projects/wolfssl.html">wolfSSL</a>.</p>
   <p>I like working on hard, security-critical problems where the result actually matters in the real world. Put me on a tough problem and I will get it working. Beyond the code itself, I'm big on efficiency: streamlining workflows, building out pipelines, and shipping as fast and cleanly as possible. I hold myself to a high bar and push to be the best at whatever I'm working on.</p>
 
   <h3>Skills</h3>
   <dl class="skillgrid">
     <dt>Languages</dt><dd>Systems languages first (C, C++, Rust, assembly), plus Go, C#, Python, Java, TypeScript, and shell. I pick up whatever a project needs.</dd>
     <dt>Security &amp; crypto</dt><dd>Secure protocols, post-quantum and classical cryptography, FIPS 140-3, attestation, side-channel-safe code, and security review.</dd>
-    <dt>Embedded &amp; hardware</dt><dd>Microcontrollers and SoCs, TrustZone, secure boot, TPMs and HSMs, board bring-up, and hardware crypto offload.</dd>
+    <dt>Embedded &amp; hardware</dt><dd>Cortex-M (M33, M55) and Cortex-A, STM32, NXP, and Agilex 5; board bring-up, flash and XSPI drivers, TrustZone, secure boot, TPMs and HSMs, hardware crypto offload, and emulation in CI. Bare metal, Zephyr, and FreeRTOS.</dd>
     <dt>Engineering</dt><dd>Debugging, testing and CI, porting and cross-compilation, open-source maintenance, safety standards, and leading teams.</dd>
   </dl>
 
