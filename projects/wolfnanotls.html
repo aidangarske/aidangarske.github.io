@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>wolfNanoTLS · Aidan Garske</title>
+<meta name="description" content="wolfNanoTLS, a TLS 1.3-only embedded library on wolfCrypt that I built to come in well under mbedTLS: an 18.2 KB PSK client on Cortex-M33, 49% smaller than a hard-minimized mbedTLS 4.1, with post-quantum options." />
+<link rel="icon" href="../favicon.png" type="image/png" /><link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><img class="avatar-sm" src="../assets/avatar.jpg" alt="" width="28" height="28" /> aidan garske</a>
+    <nav class="nav">
+      <a href="../index.html#work">work</a>
+      <a href="../resume.html">Resume</a>
+      <a href="https://github.com/aidangarske">github</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap read case-head">
+  <p class="breadcrumb"><a href="../index.html">home</a> / <a href="ecosystem.html">all work</a> / wolfNanoTLS</p>
+  <h1 style="margin-top:14px">wolfNanoTLS</h1>
+  <p class="lead">wolfNanoTLS is a TLS 1.3-only embedded library on wolfCrypt that I built to come in well under mbedTLS. It does: an 18.2 KB TLS 1.3 client on Cortex-M33, 49% smaller than a hard-minimized mbedTLS 4.1, with post-quantum key exchange and signatures that mbedTLS does not have.</p>
+  <div class="case-meta">
+    <span>Role: creator</span>
+    <span>C, TLS 1.3, wolfCrypt, Cortex-M33</span>
+    <a href="https://github.com/aidangarske/wolfNanoTLS">aidangarske/wolfNanoTLS</a>
+    <a href="https://github.com/aidangarske/wolfNanoTLS/wiki/Footprint">footprint wiki</a>
+  </div>
+
+  <section class="section">
+    <span class="num">01 / Problem and boundary</span>
+    <h2>Get TLS 1.3 well under mbedTLS</h2>
+    <p>For a small Cortex-M device, mbedTLS is the library to beat on size. Full wolfSSL with X.509 is about 150 KB, which is too much for many of those parts. I started wolfNanoTLS as my own project with one measurable goal: a TLS 1.3 stack on wolfCrypt that comes in well under mbedTLS for the same job, without giving up certificate validation or post-quantum options. The crypto is wolfCrypt. The TLS layer, the X.509 parser, the build profiles and the measurement harness are mine.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">02 / Result</span>
+    <h2>The goal was met</h2>
+    <p>Every library is built from source for Cortex-M33 with the same flags (<code>-Os -flto -ffunction-sections -fdata-sections -Wl,--gc-sections</code>, ArmGNU 14.2), and every one is hard-minimized to the same scope. mbedTLS gets its smallest settings too, so the comparison does not favor wolfNanoTLS. Percentages are how much smaller wolfNanoTLS is.</p>
+    <table class="evtable ba"><thead><tr><th>Cortex-M33 <code>.text</code>, bytes</th><th>wolfNanoTLS</th><th>mbedTLS 4.1.0</th><th>mbedTLS 3.6.0</th><th>wolfSSL</th></tr></thead><tbody><tr><td>PSK + ECDHE, X25519</td><td><b>18,680</b></td><td>36,512 (49%)</td><td>42,100 (56%)</td><td>48,495 (61%)</td></tr><tr><td>PSK + ECDHE, P-256</td><td><b>26,604</b></td><td>42,284 (37%)</td><td>50,848 (48%)</td><td>62,182 (57%)</td></tr><tr><td>Certificates, P-256</td><td><b>54,280</b></td><td>70,832 (23%)</td><td>101,232 (46%)</td><td>151,829 (64%)</td></tr><tr><td>Server, certificates, P-256</td><td><b>46,768</b></td><td>72,645 (36%)</td><td>96,822 (52%)</td><td>152,725 (69%)</td></tr><tr><td>Client, ML-DSA-44 certificates</td><td><b>69,071</b></td><td>not supported</td><td>not supported</td><td>not measured</td></tr></tbody></table>
+    <p>The smallest client, PSK with X25519, is 18.2 KB, about half of a hard-minimized mbedTLS 4.1. That fits on Cortex-M0+ and M4 parts with 32 KB of flash, where mbedTLS does not. Full numbers and the configs to reproduce them are on the <a href="https://github.com/aidangarske/wolfNanoTLS/wiki/Footprint">Footprint</a> and <a href="https://github.com/aidangarske/wolfNanoTLS/wiki/Comparison">Comparison</a> wiki pages.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">03 / Architecture and tradeoffs</span>
+    <h2>Where the bytes went</h2>
+    <p>The raw crypto primitives are close to parity with mbedTLS, whose compact bignum and ECP code is its strength. The gap is in the layers above. mbedTLS routes X25519 through its general elliptic-curve and bignum code and the mandatory PSA dispatch layer, and it links full AES tables. wolfNanoTLS calls wolfCrypt directly and uses specialized X25519 field arithmetic.</p>
+    <p>The cert path had the biggest single cut. wolfSSL's <code>asn.c</code> decodes far more than a TLS client needs, and its size options trimmed only about 3.4% here because <code>--gc-sections</code> already drops most of what they remove. Replacing it with a hand-written DER walker saved 15%. The tradeoff is scope: <code>wn_x509</code> parses the RFC 5280 subset the handshake enforces, so <code>asn.c</code> stays the default for anyone who needs full DN, policies, name constraints or CRL and OCSP fields.</p>
+  </section>
+
+  <section class="section">
+    <span class="num">04 / What I built</span>
+    <h2>The changes behind the numbers</h2>
+    <ul class="clean"><li><span>A slim TLS 1.3-only client shell over wolfCrypt: direct <code>wc_*</code> calls, specialized X25519 field math, no PSA dispatch layer, and nothing older than TLS 1.3.</span><span class="ref"></span></li><li><span>A native X.509 parser, <code>wn_x509</code>, that replaces wolfSSL's general ASN.1 engine on the cert path: 63,877 to 54,280 bytes, 15% smaller, with a 100% line-coverage gate.</span><span class="ref"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/90">#90</a> <a href="https://github.com/aidangarske/wolfNanoTLS/pull/97">#97</a></span></li><li><span>A selectable memory model on wolfSSL's own macros: heap, <code>WOLFSSL_SMALL_STACK</code> or <code>WOLFSSL_NO_MALLOC</code>, with a test that proves the no-malloc build never allocates.</span><span class="ref"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/111">#111</a></span></li><li><span>Cut the second crypto backend and the wrapper macros so one code path ships.</span><span class="ref"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/105">#105</a> <a href="https://github.com/aidangarske/wolfNanoTLS/pull/108">#108</a></span></li><li><span>A TLS 1.3 server as a compile-time add-on, separate from the client: the cert server is 14% smaller than the cert client.</span><span class="ref"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/112">#112</a></span></li><li><span>Post-quantum: X25519MLKEM768 hybrid key exchange and ML-DSA certificates, which mbedTLS does not ship.</span><span class="ref"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/23">#23</a> <a href="https://github.com/aidangarske/wolfNanoTLS/pull/30">#30</a> <a href="https://github.com/aidangarske/wolfNanoTLS/pull/78">#78</a></span></li></ul>
+  </section>
+
+  <section class="section">
+    <span class="num">05 / Verification</span>
+    <h2>How it was checked</h2>
+    <table class="evtable"><thead><tr><th>PR</th><th>Evidence</th></tr></thead><tbody><tr><td><a href="https://github.com/aidangarske/wolfNanoTLS/pull/27">#27</a></td><td>The crypto floor runs on an emulated STM32H563 Cortex-M33 in CI through m33mu</td></tr><tr><td><a href="https://github.com/aidangarske/wolfNanoTLS/pull/80">#80</a></td><td>Live HTTPS against a public site: real RSA-4096 CA chains validated to ISRG Root X1 on every build</td></tr><tr><td><a href="https://github.com/aidangarske/wolfNanoTLS/pull/97">#97</a></td><td>100% line coverage required for <code>wn_x509.c</code></td></tr><tr><td><a href="https://github.com/aidangarske/wolfNanoTLS/pull/111">#111</a></td><td>No-malloc proof: a linker-wrapped probe counts every allocation call across the whole PSK handshake and requires zero</td></tr><tr><td><a href="https://github.com/aidangarske/wolfNanoTLS/pull/28">#28</a> <a href="https://github.com/aidangarske/wolfNanoTLS/pull/42">#42</a></td><td>Daily Coverity Scan; attacker-controlled loop lengths bounded</td></tr><tr><td><a href="https://github.com/aidangarske/wolfNanoTLS/pull/46">#46</a> <a href="https://github.com/aidangarske/wolfNanoTLS/pull/53">#53</a> <a href="https://github.com/aidangarske/wolfNanoTLS/pull/69">#69</a> <a href="https://github.com/aidangarske/wolfNanoTLS/pull/77">#77</a></td><td>Rounds of TLS 1.3 hardening against RFC 8446: record sequence numbers, strict ServerHello and encrypted-flight checks, alert nonce reuse</td></tr></tbody></table>
+  </section>
+
+  <section class="section">
+    <span class="num">06 / Limits and next steps</span>
+    <h2>Where the lead is smallest</h2>
+    <p>The lead shrinks on the full web-PKI device build. A client-plus-server binary with RSA, ECDSA and Ed25519 certificates is 61,424 bytes against 73,108 for mbedTLS 4.1, only 16% smaller. The ML-DSA-44 row is built without <code>-flto</code> because of a GCC 14.2 LTO bug in <code>wc_mldsa.c</code>, so it slightly overstates its size. A PSA backend for Arm parts is the next step on the roadmap.</p>
+  </section>
+
+  <section class="section">
+    <details class="prs rec cs-rec"><summary><b>All my merged pull requests</b> <span>39 in aidangarske/wolfNanoTLS</span></summary><ul class="prlist"><li data-t=""><a href="https://github.com/aidangarske/wolfNanoTLS/pull/112">#112</a><span>TLS 1.3 server PSK and x509 cert</span><time>2026-07</time></li><li data-t=""><a href="https://github.com/aidangarske/wolfNanoTLS/pull/111">#111</a><span>Selectable memory model (heap default / SMALL_STACK / NO_MALLOC) + empirical no-alloc proof</span><time>2026-07</time></li><li data-t=""><a href="https://github.com/aidangarske/wolfNanoTLS/pull/108">#108</a><span>Reuse wolfSSL feature macros for crypto capabilities; retire WOLFNANO_HAVE_* aliases</span><time>2026-07</time></li><li data-t="build docs"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/110">#110</a><span>Apply the correct README trim (from PR #107) to main</span><time>2026-07</time></li><li data-t="build docs"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/109">#109</a><span>Trim README to a minimal factual overview</span><time>2026-07</time></li><li data-t="build fips"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/105">#105</a><span>Trim FIPS crypto backend out of wolfNanoTLS (single src backend)</span><time>2026-07</time></li><li data-t="tests"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/97">#97</a><span>[x509] wn_x509.c 100% line-coverage gate</span><time>2026-07</time></li><li data-t="build docs"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/107">#107</a><span>Trim README to a minimal, no-fluff overview</span><time>2026-07</time></li><li data-t=""><a href="https://github.com/aidangarske/wolfNanoTLS/pull/90">#90</a><span>[x509] native wn_x509 lightweight X.509 parser as default cert backend</span><time>2026-07</time></li><li data-t=""><a href="https://github.com/aidangarske/wolfNanoTLS/pull/88">#88</a><span>[rename] revert macro namespace WOLFNANOTLS_ back to WOLFNANO_</span><time>2026-06</time></li><li data-t="tests"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/89">#89</a><span>[ci] fix host-asm: build intel bench with aes_x86_64_asm.S</span><time>2026-06</time></li><li data-t="tests"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/87">#87</a><span>[test] add wolfSSL-style renewcerts.sh to regenerate test PKI</span><time>2026-06</time></li><li data-t="security tests"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/85">#85</a><span>[test] Check wn_Hybrid_ServerRespond return in mock server (Coverity CID 647014)</span><time>2026-06</time></li><li data-t=""><a href="https://github.com/aidangarske/wolfNanoTLS/pull/84">#84</a><span>[x509] Enforce certificate validity period (notBefore/notAfter) via injected clock</span><time>2026-06</time></li><li data-t=""><a href="https://github.com/aidangarske/wolfNanoTLS/pull/83">#83</a><span>[tls] Offer + verify SHA-384/512 signature schemes (ECDSA P-384, RSA-PSS-384/512)</span><time>2026-06</time></li><li data-t="tests"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/80">#80</a><span>Send SNI (#33) + verify real RSA-4096 CA chains + live HTTPS example/CI</span><time>2026-06</time></li><li data-t="build docs pqc"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/79">#79</a><span>Refresh ML-DSA-44 bench/footprint numbers; split mbedTLS/wolfSSL comparison into its own doc</span><time>2026-06</time></li><li data-t="pqc tests"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/78">#78</a><span>Default ML-DSA to level 2 (ML-DSA-44) with opt-in 65/87; [ci] auto-pin commit format</span><time>2026-06</time></li><li data-t="security"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/77">#77</a><span>Round-5 hardening: alert nonce reuse, session-on-failure, RFC strictness (CertVerify schemes, PSK, CCS)</span><time>2026-06</time></li><li data-t="security tests"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/76">#76</a><span>EncryptedExtensions, fragmentation reassembly, secret-wipe, tests, CI</span><time>2026-06</time></li><li data-t="security"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/69">#69</a><span>[security] TLS protocol strictness (closes #55, #56, #57, #58)</span><time>2026-06</time></li><li data-t="security"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/68">#68</a><span>[security] crypto-seam hardening (closes #59, #60, #61)</span><time>2026-06</time></li><li data-t="docs tests"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/67">#67</a><span>[fix] scan tooling / docs / CI cleanup</span><time>2026-06</time></li><li data-t=""><a href="https://github.com/aidangarske/wolfNanoTLS/pull/54">#54</a><span>[cleanup] mark record protect/unprotect internal (refs #43)</span><time>2026-06</time></li><li data-t="security"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/53">#53</a><span>[security] 64-bit TLS record sequence numbers (closes #44)</span><time>2026-06</time></li><li data-t=""><a href="https://github.com/aidangarske/wolfNanoTLS/pull/52">#52</a><span>[cleanup] mark wn_msg reader/writer helpers internal</span><time>2026-06</time></li><li data-t="security"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/51">#51</a><span>[security] cert chain constraint checks: CA flag + keyUsage/serverAuth EKU</span><time>2026-06</time></li><li data-t="security"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/50">#50</a><span>[security] ServerHello + encrypted-flight strictness</span><time>2026-06</time></li><li data-t="security"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/49">#49</a><span>[security] free-safety on early handshake failure</span><time>2026-06</time></li><li data-t="security"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/48">#48</a><span>[x509] server identity validation: hostname (SAN/CN) + SPKI pin (#35)</span><time>2026-06</time></li><li data-t="security"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/47">#47</a><span>[security] fix wn_Send length overflow + wn_Close NULL-transport</span><time>2026-06</time></li><li data-t="security"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/46">#46</a><span>[security] TLS 1.3 hardening from a full-repo and RFC 8446 review</span><time>2026-06</time></li><li data-t="security"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/42">#42</a><span>[security] bound attacker-controlled loop lengths (Coverity)</span><time>2026-06</time></li><li data-t="security"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/31">#31</a><span>[handshake] detect and reject HelloRetryRequest</span><time>2026-06</time></li><li data-t="pqc"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/30">#30</a><span>[pqc] ML-DSA-65 CertificateVerify (scheme 0x0905)</span><time>2026-06</time></li><li data-t="pqc"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/29">#29</a><span>[example] cert + PQC client example programs</span><time>2026-06</time></li><li data-t="security tests"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/28">#28</a><span>[ci] Coverity Scan on a daily schedule + scan badge</span><time>2026-06</time></li><li data-t="ports tests"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/27">#27</a><span>[ci] Run wolfNano floor on emulated Cortex-M33 (STM32H563) via m33mu</span><time>2026-06</time></li><li data-t="pqc"><a href="https://github.com/aidangarske/wolfNanoTLS/pull/23">#23</a><span>[pqc] Wire X25519MLKEM768 hybrid key exchange into the handshake</span><time>2026-06</time></li></ul></details>
+  </section>
+
+  <p style="margin-top:44px"><a class="btn" href="ecosystem.html">all work</a> <a class="btn primary" href="https://github.com/aidangarske/wolfNanoTLS">view the repository</a></p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Aidan Garske · Sacramento, CA</span>
+    <span><a href="https://github.com/aidangarske">github</a> · <a href="mailto:aidan@wolfssl.com">aidan@wolfssl.com</a> · <a href="../resume.html">Resume</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
