@@ -28,7 +28,7 @@
   <p class="breadcrumb"><a href="../index.html">home</a> / <a href="ecosystem.html">all work</a> / wolfCOSE</p>
   <p class="deepdive">Deep dive</p>
   <h1 style="margin-top:6px">wolfCOSE</h1>
-  <p class="lead">wolfCOSE signs, encrypts and attests messages with COSE (RFC 9052) on embedded devices, with no heap. It is one of the repositories I created at wolfSSL: I designed the API and wrote the algorithms, multi-party support, the attestation layer and post-quantum signing.</p>
+  <p class="lead">wolfCOSE signs, encrypts and attests messages with COSE (RFC 9052) on embedded devices, with no heap. It is one of the repositories I created at wolfSSL: I designed the API and wrote the algorithms, multi-party support, the attestation layer and post-quantum signing. In wolfSSL's <a href="https://www.wolfssl.com/wolfcose-vs-the-field-the-smallest-and-fastest-cose-library-now-with-post-quantum-ml-dsa-at-the-same-cost/">comparison against t_cose, COSE-C, go-cose and coset</a>, it is the smallest and fastest COSE library: 34.6 KB for sign and verify with wolfCrypt, about 14x faster verify than t_cose with Mbed TLS on an STM32H563, zero heap, and ML-DSA at about the cost of ES256 (<a href="https://www.wolfssl.com/documentation/manuals/wolfcose/Footprint.html">footprint</a>).</p>
   <div class="case-meta">
     <span>Role: creator</span>
     <span>C, COSE/CBOR, wolfCrypt, zero heap</span>
